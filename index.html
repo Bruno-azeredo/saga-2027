@@ -1,0 +1,2593 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SAGA 2027</title>
+  <style>
+    /* ======================== RESET & DESIGN TOKENS ======================== */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --bg-deep: #090d16;
+      --bg-card: #111827;
+      --bg-card-alt: #0d1321;
+      --bg-input: #060912;
+      --border: #1e293b;
+      --border-glow: rgba(0, 240, 255, 0.42);
+      --text-main: #f3f4f6;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      --cyan: #00f0ff;
+      --amber: #f59e0b;
+      --purple: #a855f7;
+      --emerald: #10b981;
+      --rose: #f43f5e;
+      --font-sans: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', monospace;
+      --radius: 16px;
+      --radius-sm: 10px;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      min-height: 100vh;
+      background-color: var(--bg-deep);
+      background-image:
+        radial-gradient(circle at 12% 8%, rgba(0, 240, 255, 0.08), transparent 40%),
+        radial-gradient(circle at 88% 92%, rgba(168, 85, 247, 0.08), transparent 42%),
+        linear-gradient(rgba(0, 240, 255, 0.02) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 240, 255, 0.02) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 36px 36px, 36px 36px;
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      line-height: 1.45;
+      padding-bottom: 64px;
+      overflow-x: hidden;
+    }
+
+    button, input, textarea { font-family: inherit; }
+    button { cursor: pointer; }
+    button:disabled { opacity: 0.4; cursor: not-allowed; }
+    .hidden { display: none !important; }
+
+    /* ======================== ANIMATIONS ======================== */
+    @keyframes auraBreath {
+      0%, 100% { transform: scale(0.96); opacity: 0.72; }
+      50% { transform: scale(1.06); opacity: 1; }
+    }
+    .aura-breath { transform-origin: 60px 62px; animation: auraBreath 2.2s ease-in-out infinite; }
+
+    @keyframes sparkJitter {
+      0%, 100% { opacity: 0.15; }
+      25% { opacity: 1; }
+      50% { opacity: 0.25; }
+      75% { opacity: 0.95; }
+    }
+    .spark-anim { animation: sparkJitter 0.75s steps(2, end) infinite; }
+
+    @keyframes heroFloat {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-2.4px); }
+    }
+    .hero-float { transform-origin: 60px 90px; animation: heroFloat 3s ease-in-out infinite; }
+
+    @keyframes bossFloat {
+      0%, 100% { transform: translateY(0px) scale(1); }
+      50% { transform: translateY(-2px) scale(1.015); }
+    }
+    .boss-float { transform-origin: 50px 80px; animation: bossFloat 2.8s ease-in-out infinite; }
+
+    @keyframes debrisRise {
+      0% { transform: translateY(10px) rotate(0deg); opacity: 0; }
+      25% { opacity: 0.9; }
+      80% { opacity: 0.7; }
+      100% { transform: translateY(-48px) rotate(22deg); opacity: 0; }
+    }
+    .debris-rise { animation: debrisRise 3.2s linear infinite; }
+    .debris-rise.d2 { animation-duration: 2.6s; animation-delay: -1.1s; }
+    .debris-rise.d3 { animation-duration: 3.6s; animation-delay: -2.2s; }
+
+    @keyframes kiRise {
+      0% { transform: translateY(8px); opacity: 0; }
+      30% { opacity: 0.95; }
+      100% { transform: translateY(-38px); opacity: 0; }
+    }
+    .ki-rise { animation: kiRise 1.9s ease-out infinite; }
+    .ki-rise.k2 { animation-duration: 2.3s; animation-delay: -0.7s; }
+    .ki-rise.k3 { animation-duration: 1.7s; animation-delay: -1.2s; }
+
+    @keyframes wispWave {
+      0%, 100% { transform: scaleY(0.95) translateY(0px); opacity: 0.55; }
+      50% { transform: scaleY(1.06) translateY(-3px); opacity: 0.92; }
+    }
+    .wisp-wave { transform-origin: 60px 108px; animation: wispWave 1.8s ease-in-out infinite; }
+
+    @keyframes tabEnter {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .tab-pane {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      animation: tabEnter 0.22s ease-out;
+    }
+
+    /* ======================== LAYOUT ======================== */
+    .app-container {
+      max-width: 940px;
+      margin: 0 auto;
+      padding: 18px 16px 0;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .card {
+      background: linear-gradient(145deg, rgba(17, 24, 39, 0.96), rgba(10, 15, 28, 0.98));
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .card:hover {
+      border-color: var(--border-glow);
+      box-shadow: 0 0 22px rgba(0, 240, 255, 0.08);
+    }
+
+    /* ======================== HEADER ======================== */
+    .app-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 14px 18px;
+    }
+
+    .brand { display: flex; align-items: center; gap: 11px; }
+    .brand-mark {
+      width: 40px; height: 40px; border-radius: 12px;
+      background: rgba(0, 240, 255, 0.12);
+      border: 1px solid var(--cyan);
+      color: var(--cyan);
+      display: flex; align-items: center; justify-content: center;
+      font-family: var(--font-mono); font-weight: 800; font-size: 14px;
+      box-shadow: 0 0 14px rgba(0, 240, 255, 0.22);
+    }
+    .brand-title {
+      font-family: var(--font-mono); font-size: 18px; font-weight: 800;
+      letter-spacing: 0.08em; color: #fff; line-height: 1.1;
+    }
+    .brand-sub {
+      font-family: var(--font-mono); font-size: 9px; letter-spacing: 0.22em;
+      color: var(--cyan); margin-top: 2px;
+    }
+
+    .nav-tabs {
+      display: inline-flex; background: var(--bg-input);
+      border: 1px solid var(--border); border-radius: 12px;
+      padding: 4px; gap: 4px; flex-wrap: wrap;
+    }
+    .nav-tab {
+      background: transparent; border: 1px solid transparent;
+      color: var(--text-muted); font-family: var(--font-mono);
+      font-size: 12px; font-weight: 700; padding: 8px 14px;
+      border-radius: 9px; transition: all 0.15s ease;
+    }
+    .nav-tab:hover { color: #fff; }
+    .nav-tab.active {
+      background: rgba(0, 240, 255, 0.14);
+      border-color: rgba(0, 240, 255, 0.55);
+      color: var(--cyan);
+      box-shadow: 0 0 12px rgba(0, 240, 255, 0.18);
+    }
+
+    .header-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .sync-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 5px 10px; border-radius: 999px;
+      font-family: var(--font-mono); font-size: 10px; font-weight: 700;
+      background: var(--bg-input); border: 1px solid rgba(245, 158, 11, 0.45); color: var(--amber);
+    }
+    .sync-pill.online { border-color: rgba(16, 185, 129, 0.55); color: var(--emerald); }
+    .sync-dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+
+    /* ======================== BUTTONS ======================== */
+    .btn {
+      font-family: var(--font-mono); font-size: 11px; font-weight: 700;
+      padding: 7px 12px; border-radius: 9px;
+      border: 1px solid #334155; background: var(--bg-input); color: var(--text-main);
+      transition: all 0.15s ease;
+    }
+    .btn:hover:not(:disabled) { border-color: #64748b; color: #fff; }
+    .btn-sm { padding: 5px 9px; font-size: 10px; }
+    .btn-cyan { border-color: rgba(0, 240, 255, 0.55); background: rgba(0, 240, 255, 0.12); color: var(--cyan); }
+    .btn-cyan:hover:not(:disabled) { background: rgba(0, 240, 255, 0.22); }
+    .btn-emerald { border-color: rgba(16, 185, 129, 0.55); background: rgba(16, 185, 129, 0.12); color: var(--emerald); }
+    .btn-emerald:hover:not(:disabled) { background: rgba(16, 185, 129, 0.22); }
+    .btn-amber { border-color: rgba(245, 158, 11, 0.55); background: rgba(245, 158, 11, 0.12); color: var(--amber); }
+    .btn-amber:hover:not(:disabled) { background: rgba(245, 158, 11, 0.22); }
+    .btn-rose { border-color: rgba(244, 63, 94, 0.55); background: rgba(244, 63, 94, 0.12); color: var(--rose); }
+    .btn-rose:hover:not(:disabled) { background: rgba(244, 63, 94, 0.22); }
+    .btn-purple { border-color: rgba(168, 85, 247, 0.55); background: rgba(168, 85, 247, 0.12); color: var(--purple); }
+    .btn-purple:hover:not(:disabled) { background: rgba(168, 85, 247, 0.22); }
+
+    /* ======================== ALERT BANNER ======================== */
+    .alert-banner {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 12px; flex-wrap: wrap; padding: 12px 16px; border-radius: 12px;
+      font-family: var(--font-mono); font-size: 12px; font-weight: 700;
+      border: 1px solid var(--rose); background: rgba(244, 63, 94, 0.14); color: #fecdd3;
+    }
+    .alert-banner.ok {
+      border-color: var(--emerald); background: rgba(16, 185, 129, 0.12); color: #a7f3d0;
+    }
+
+    /* ======================== HERO CARD ======================== */
+    .hero-card {
+      display: flex; align-items: center; gap: 20px; padding: 20px;
+      position: relative; overflow: hidden;
+    }
+    .avatar-box {
+      position: relative; width: 124px; height: 124px;
+      border-radius: 20px; background: var(--bg-input);
+      border: 2px solid var(--cyan); padding: 4px; flex-shrink: 0;
+      transition: border-color 0.3s ease, box-shadow 0.3s ease;
+    }
+    .avatar-box svg { width: 100%; height: 100%; display: block; border-radius: 14px; }
+    .lvl-tag {
+      position: absolute; bottom: -8px; right: -8px;
+      padding: 2px 9px; border-radius: 8px;
+      background: var(--bg-deep); border: 2px solid var(--cyan); color: var(--cyan);
+      font-family: var(--font-mono); font-size: 11px; font-weight: 800;
+    }
+
+    .hero-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+    .hero-badges { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .badge-pill {
+      font-family: var(--font-mono); font-size: 10px; font-weight: 700;
+      padding: 3px 9px; border-radius: 999px;
+      background: var(--bg-input); border: 1px solid rgba(245, 158, 11, 0.45); color: var(--amber);
+    }
+    .hero-form-name { font-size: 21px; font-weight: 800; color: #fff; }
+    .hero-meta { font-family: var(--font-mono); font-size: 12px; color: var(--text-muted); }
+    .hero-meta strong { color: var(--cyan); }
+
+    .progress-wrap { display: flex; flex-direction: column; gap: 4px; max-width: 420px; margin-top: 2px; }
+    .progress-label { display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 10px; color: var(--text-muted); }
+    .bar-track {
+      width: 100%; height: 9px; border-radius: 999px;
+      background: var(--bg-input); border: 1px solid var(--border); overflow: hidden;
+    }
+    .bar-fill { height: 100%; border-radius: 999px; transition: width 0.35s ease; }
+
+    .score-ring { position: relative; width: 98px; height: 98px; flex-shrink: 0; }
+    .score-ring svg { width: 98px; height: 98px; transform: rotate(-90deg); }
+    .score-ring-text {
+      position: absolute; inset: 0;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+    }
+    .score-ring-val { font-family: var(--font-mono); font-size: 20px; font-weight: 800; color: #fff; line-height: 1; }
+    .score-ring-sub { font-family: var(--font-mono); font-size: 9px; color: var(--text-muted); margin-top: 4px; }
+
+    /* ======================== DAY SELECTOR ======================== */
+    .day-selector { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; }
+    .day-btn {
+      padding: 10px 4px; border-radius: 12px;
+      background: var(--bg-card); border: 1px solid var(--border);
+      color: var(--text-muted); font-family: var(--font-mono);
+      font-size: 11px; font-weight: 700; transition: all 0.15s ease;
+    }
+    .day-btn:hover { color: #fff; border-color: #475569; }
+    .day-btn.active { border-color: var(--cyan); background: rgba(0, 240, 255, 0.14); color: var(--cyan); }
+    .day-btn.weekend { border-color: rgba(245, 158, 11, 0.35); color: rgba(245, 158, 11, 0.9); }
+    .day-btn.weekend.active { border-color: var(--amber); background: rgba(245, 158, 11, 0.18); color: var(--amber); }
+    .day-sub { display: block; font-size: 9px; margin-top: 2px; opacity: 0.85; }
+
+    /* ======================== PILLARS ======================== */
+    .pillars-list { display: flex; flex-direction: column; gap: 12px; }
+    .pillar-card { display: flex; flex-direction: column; gap: 12px; }
+    .pillar-card.is-na { opacity: 0.55; }
+    .pillar-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .pillar-title-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .pillar-name { font-size: 16px; font-weight: 700; color: #fff; }
+    .boss-tag {
+      font-family: var(--font-mono); font-size: 10px; font-weight: 700;
+      padding: 2px 8px; border-radius: 6px; border: 1px solid currentColor;
+    }
+    .pillar-sub { font-family: var(--font-mono); font-size: 12px; color: var(--text-muted); margin-top: 4px; }
+    .pillar-controls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+    .timer-box {
+      display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap;
+      padding: 4px 8px; border-radius: 10px;
+      background: var(--bg-input); border: 1px solid #334155;
+    }
+    .timer-box.running { border-color: var(--emerald); }
+    .timer-display {
+      font-family: var(--font-mono); font-size: 13px; font-weight: 700;
+      color: var(--cyan); min-width: 68px; text-align: center; font-variant-numeric: tabular-nums;
+    }
+    .timer-box.running .timer-display { color: var(--emerald); }
+
+    .weekend-card {
+      text-align: center; padding: 36px 20px; border-color: rgba(245, 158, 11, 0.45);
+      display: flex; flex-direction: column; align-items: center; gap: 8px;
+    }
+
+    /* ======================== LOGS ======================== */
+    .logs-head { display: flex; align-items: center; justify-content: space-between; cursor: pointer; user-select: none; }
+    .logs-title {
+      font-family: var(--font-mono); font-size: 12px; font-weight: 700;
+      color: var(--cyan); letter-spacing: 0.08em; text-transform: uppercase;
+    }
+    .logs-list { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+    .log-item {
+      display: flex; align-items: flex-start; justify-content: space-between;
+      gap: 10px; padding: 10px 12px; border-radius: 10px;
+      background: var(--bg-input); border: 1px solid var(--border);
+    }
+    .log-main { font-size: 13px; color: var(--text-main); }
+    .log-time { font-family: var(--font-mono); font-size: 10px; color: var(--text-dim); margin-top: 2px; }
+    .log-empty { font-family: var(--font-mono); font-size: 11px; color: var(--text-dim); text-align: center; padding: 10px 0; }
+
+    /* ======================== BOSSES & REWARDS ======================== */
+    .section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .section-kicker {
+      font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.16em;
+      text-transform: uppercase; color: var(--cyan);
+    }
+    .section-title { font-size: 19px; font-weight: 800; color: #fff; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+
+    /* Noite de CS Interactive Inventory Card */
+    .reward-card {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      transition: all 0.3s ease;
+    }
+    .reward-card.is-empty {
+      filter: grayscale(1);
+      opacity: 0.72;
+      border-color: #27303f;
+      background: linear-gradient(145deg, #10141d, #0a0d14);
+      box-shadow: none;
+    }
+    .reward-card.is-empty:hover {
+      border-color: #3b4659;
+      box-shadow: none;
+    }
+    .reward-card.has-tickets {
+      filter: none;
+      opacity: 1;
+      border: 1.5px solid var(--cyan);
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.16), rgba(0, 240, 255, 0.13), rgba(168, 85, 247, 0.14));
+      box-shadow: 0 0 28px rgba(0, 240, 255, 0.22), inset 0 0 20px rgba(16, 185, 129, 0.08);
+    }
+    .reward-card.has-tickets.overkill {
+      border-color: var(--amber);
+      box-shadow: 0 0 32px rgba(245, 158, 11, 0.32), inset 0 0 22px rgba(0, 240, 255, 0.10);
+    }
+    .reward-top {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+    .reward-id { display: flex; align-items: center; gap: 14px; min-width: 0; }
+    .reward-icon-box {
+      width: 54px; height: 54px; border-radius: 14px; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 26px; background: var(--bg-input); border: 1.5px solid #334155;
+      transition: all 0.3s ease;
+    }
+    .reward-card.has-tickets .reward-icon-box {
+      border-color: var(--cyan);
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.25), rgba(0, 240, 255, 0.25));
+      box-shadow: 0 0 18px rgba(0, 240, 255, 0.35);
+    }
+    .reward-count-badge {
+      font-family: var(--font-mono); font-size: 13px; font-weight: 800;
+      padding: 6px 12px; border-radius: 10px;
+      background: var(--bg-input); border: 1.5px solid #334155; color: var(--text-muted);
+      letter-spacing: 0.05em; flex-shrink: 0;
+    }
+    .reward-card.has-tickets .reward-count-badge {
+      border-color: var(--emerald);
+      background: rgba(16, 185, 129, 0.18);
+      color: #a7f3d0;
+      box-shadow: 0 0 14px rgba(16, 185, 129, 0.28);
+    }
+    .reward-rules-row { display: flex; flex-wrap: wrap; gap: 8px; }
+    .rule-chip {
+      font-family: var(--font-mono); font-size: 10px; font-weight: 700;
+      padding: 4px 9px; border-radius: 8px;
+      background: var(--bg-input); border: 1px solid #334155; color: var(--text-muted);
+    }
+    .rule-chip.met { border-color: rgba(16, 185, 129, 0.55); color: var(--emerald); background: rgba(16, 185, 129, 0.1); }
+    .rule-chip.warn { border-color: rgba(244, 63, 94, 0.55); color: var(--rose); background: rgba(244, 63, 94, 0.1); }
+    .reward-actions {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    }
+    .reward-btn-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .reward-history { border-top: 1px solid var(--border); padding-top: 10px; display: flex; flex-direction: column; gap: 6px; }
+    .reward-history-item {
+      display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      font-family: var(--font-mono); font-size: 11px; padding: 6px 10px;
+      border-radius: 8px; background: var(--bg-input); border: 1px solid var(--border);
+    }
+
+    .boss-card { display: flex; flex-direction: column; gap: 12px; }
+    .boss-card.defeated { border-color: var(--emerald); box-shadow: 0 0 20px rgba(16, 185, 129, 0.14); }
+    .boss-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .boss-id { display: flex; align-items: center; gap: 12px; }
+    .boss-avatar-wrap {
+      width: 68px; height: 68px; flex-shrink: 0; border-radius: 14px;
+      background: var(--bg-input); border: 1px solid #263248; padding: 3px;
+    }
+    .boss-avatar-wrap svg { width: 100%; height: 100%; display: block; border-radius: 10px; }
+    .boss-name { font-family: var(--font-mono); font-size: 15px; font-weight: 800; color: #fff; }
+    .boss-meta { font-family: var(--font-mono); font-size: 11px; color: var(--text-muted); }
+
+    .status-badge {
+      font-family: var(--font-mono); font-size: 10px; font-weight: 800;
+      padding: 4px 8px; border-radius: 8px; border: 1px solid #334155;
+      background: var(--bg-input); color: var(--text-muted); text-align: center; flex-shrink: 0;
+    }
+    .status-badge.emerald { border-color: var(--emerald); background: rgba(16, 185, 129, 0.14); color: var(--emerald); }
+    .boss-foot { display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 11px; color: var(--text-muted); }
+
+    .close-week-btn {
+      width: 100%; padding: 14px; border-radius: 14px;
+      border: 1px solid rgba(245, 158, 11, 0.6);
+      background: rgba(245, 158, 11, 0.12); color: var(--amber);
+      font-family: var(--font-mono); font-size: 13px; font-weight: 800; transition: all 0.15s ease;
+    }
+    .close-week-btn:hover { background: rgba(245, 158, 11, 0.22); }
+
+    /* ======================== SAGAS ======================== */
+    .saga-card { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .saga-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .saga-avatar {
+      width: 66px; height: 66px; flex-shrink: 0; border-radius: 14px;
+      background: var(--bg-input); border: 1px solid #334155; padding: 3px;
+    }
+    .saga-avatar svg { width: 100%; height: 100%; display: block; border-radius: 10px; }
+    .saga-lvl {
+      font-family: var(--font-mono); font-size: 10px; font-weight: 800;
+      padding: 2px 7px; border-radius: 6px; background: var(--bg-input);
+      border: 1px solid #334155; color: var(--cyan); margin-right: 6px;
+    }
+    .saga-name { font-size: 14px; font-weight: 700; color: #fff; }
+    .saga-req { font-family: var(--font-mono); font-size: 11px; color: var(--text-muted); margin-top: 4px; }
+
+    /* ======================== CHARTS & KPI ======================== */
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    .kpi-card { text-align: center; padding: 14px 12px; }
+    .kpi-label {
+      font-family: var(--font-mono); font-size: 10px;
+      text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-muted);
+    }
+    .kpi-value { font-family: var(--font-mono); font-size: 22px; font-weight: 800; color: #fff; margin-top: 4px; }
+    .chart-card { display: flex; flex-direction: column; gap: 12px; }
+    .chart-head {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; flex-wrap: wrap; font-family: var(--font-mono);
+      font-size: 12px; font-weight: 700; color: var(--cyan);
+    }
+    .svg-wrap { width: 100%; overflow-x: auto; }
+    .svg-wrap svg { width: 100%; height: auto; display: block; min-width: 320px; }
+
+    /* ======================== CONQUISTAS (ACHIEVEMENTS) ======================== */
+    .ach-summary-card {
+      display: flex; flex-direction: column; gap: 10px;
+      border-color: rgba(0, 240, 255, 0.35);
+    }
+    .ach-summary-top {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 12px; flex-wrap: wrap;
+    }
+    .ach-summary-count {
+      font-family: var(--font-mono); font-size: 20px; font-weight: 800; color: #fff;
+    }
+    .ach-summary-pct {
+      font-family: var(--font-mono); font-size: 13px; font-weight: 800; color: var(--cyan);
+      padding: 4px 10px; border-radius: 999px;
+      background: rgba(0, 240, 255, 0.12); border: 1px solid rgba(0, 240, 255, 0.45);
+    }
+    .ach-card {
+      position: relative; overflow: hidden;
+      display: flex; flex-direction: column; justify-content: space-between; gap: 14px;
+      padding: 18px; border-radius: var(--radius);
+      transition: all 0.3s ease;
+    }
+    .ach-card.is-locked {
+      filter: grayscale(1);
+      opacity: 0.56;
+      border: 1.5px dashed #334155;
+      background: linear-gradient(145deg, #0d121d, #080b12);
+      box-shadow: none;
+    }
+    .ach-card.is-locked:hover {
+      opacity: 0.72;
+      border-color: #475569;
+    }
+    .ach-card.is-unlocked {
+      filter: none;
+      opacity: 1;
+      border: 1.5px solid var(--ach-color, var(--cyan));
+      background: linear-gradient(135deg, rgba(0, 240, 255, 0.10), rgba(17, 24, 39, 0.96), rgba(168, 85, 247, 0.10));
+      box-shadow: 0 0 24px rgba(0, 240, 255, 0.18), inset 0 0 18px rgba(0, 240, 255, 0.05);
+    }
+    .ach-watermark {
+      position: absolute; top: 50%; left: 50%;
+      transform: translate(-50%, -50%) rotate(-18deg);
+      font-family: var(--font-mono); font-size: 26px; font-weight: 900;
+      letter-spacing: 0.22em; color: rgba(255, 255, 255, 0.06);
+      pointer-events: none; user-select: none; white-space: nowrap;
+      z-index: 0;
+    }
+    .ach-card.is-unlocked .ach-watermark { display: none; }
+    .ach-top, .ach-foot { position: relative; z-index: 1; }
+    .ach-top {
+      display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+    }
+    .ach-id { display: flex; align-items: flex-start; gap: 12px; min-width: 0; }
+    .ach-icon-box {
+      width: 48px; height: 48px; border-radius: 13px; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      background: var(--bg-input); border: 1.5px solid #334155;
+      color: var(--ach-color, var(--cyan));
+      transition: all 0.25s ease;
+    }
+    .ach-card.is-unlocked .ach-icon-box {
+      border-color: var(--ach-color, var(--cyan));
+      box-shadow: 0 0 14px rgba(0, 240, 255, 0.28);
+    }
+    .ach-icon-box svg { width: 24px; height: 24px; display: block; }
+    .ach-cat {
+      font-family: var(--font-mono); font-size: 10px; font-weight: 700;
+      letter-spacing: 0.12em; text-transform: uppercase;
+      color: var(--ach-color, var(--cyan));
+    }
+    .ach-title {
+      font-size: 14px; font-weight: 800; color: #fff; margin-top: 3px; line-height: 1.3;
+    }
+    .ach-tick-btn {
+      width: 34px; height: 34px; border-radius: 10px; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      background: var(--bg-input); border: 1.5px solid #475569;
+      color: #64748b; transition: all 0.2s ease;
+    }
+    .ach-tick-btn:hover { border-color: var(--emerald); color: var(--emerald); }
+    .ach-card.is-unlocked .ach-tick-btn {
+      background: rgba(16, 185, 129, 0.2);
+      border-color: var(--emerald);
+      color: var(--emerald);
+      box-shadow: 0 0 12px rgba(16, 185, 129, 0.35);
+    }
+    .ach-foot {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; flex-wrap: wrap;
+      border-top: 1px solid rgba(51, 65, 85, 0.65); padding-top: 10px;
+    }
+    .ach-status-badge {
+      font-family: var(--font-mono); font-size: 10px; font-weight: 800;
+      padding: 3px 8px; border-radius: 6px;
+      background: var(--bg-input); border: 1px solid #334155; color: var(--text-muted);
+    }
+    .ach-card.is-unlocked .ach-status-badge {
+      border-color: rgba(16, 185, 129, 0.55);
+      background: rgba(16, 185, 129, 0.14);
+      color: var(--emerald);
+    }
+    .ach-date {
+      font-family: var(--font-mono); font-size: 10px; color: var(--text-muted);
+    }
+
+    /* ======================== MODALS ======================== */
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 60;
+      background: rgba(0, 0, 0, 0.8); display: flex;
+      align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal-panel {
+      width: 100%; max-width: 500px; max-height: 90vh; overflow-y: auto;
+      display: flex; flex-direction: column; gap: 14px;
+    }
+    .modal-head {
+      display: flex; align-items: center; justify-content: space-between;
+      border-bottom: 1px solid var(--border); padding-bottom: 10px;
+    }
+    .modal-row {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 12px; flex-wrap: wrap; padding: 10px 12px; border-radius: 10px;
+      background: var(--bg-input); border: 1px solid var(--border);
+    }
+    .modal-inputs { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .modal-label { display: flex; flex-direction: column; gap: 4px; font-family: var(--font-mono); font-size: 10px; color: var(--text-muted); }
+    .modal-input, .modal-textarea {
+      background: #111827; border: 1px solid #334155; border-radius: 8px;
+      color: #fff; padding: 8px 10px; font-size: 13px; outline: none;
+    }
+    .modal-input { width: 82px; font-family: var(--font-mono); }
+    .modal-textarea { width: 100%; min-height: 80px; resize: vertical; }
+    .modal-input:focus, .modal-textarea:focus { border-color: var(--cyan); }
+    .modal-foot {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; flex-wrap: wrap; border-top: 1px solid var(--border); padding-top: 12px;
+    }
+
+    .toast {
+      position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+      z-index: 80; padding: 10px 18px; border-radius: 12px;
+      background: var(--bg-card); border: 1px solid var(--cyan);
+      color: var(--cyan); font-family: var(--font-mono);
+      font-size: 12px; font-weight: 700; white-space: nowrap;
+      box-shadow: 0 0 20px rgba(0, 240, 255, 0.25);
+    }
+
+    /* ======================== 2027 COUNTDOWN GATE ======================== */
+    #countdown-gate {
+      position: fixed;
+      inset: 0;
+      z-index: 99999;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at center, #111927 0%, #070b11 70%, #030508 100%);
+      color: #f8fafc;
+      text-align: center;
+      padding: 24px;
+      font-family: var(--font-sans);
+    }
+    #countdown-gate .gate-badge {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: #facc15;
+      border: 1px solid rgba(250, 204, 21, 0.4);
+      background: rgba(250, 204, 21, 0.08);
+      padding: 6px 14px;
+      border-radius: 999px;
+      margin-bottom: 18px;
+    }
+    #countdown-gate h1 {
+      font-size: clamp(26px, 5vw, 44px);
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      margin: 0 0 8px;
+      color: #fff;
+    }
+    #countdown-gate p {
+      color: var(--text-muted);
+      font-size: 14px;
+      margin: 0 0 30px;
+      max-width: 520px;
+    }
+    .gate-timer {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(68px, 110px));
+      gap: 12px;
+    }
+    .gate-box {
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid rgba(0, 240, 255, 0.24);
+      border-radius: 14px;
+      padding: 16px 10px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+    }
+    .gate-num {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: clamp(26px, 4.5vw, 42px);
+      font-weight: 800;
+      color: var(--cyan);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.1;
+    }
+    .gate-label {
+      display: block;
+      margin-top: 6px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+    .gate-footer {
+      margin-top: 26px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-dim);
+    }
+    .gate-preview-btn {
+      margin-top: 20px;
+      background: transparent;
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 7px 14px;
+      border-radius: 999px;
+      opacity: 0.72;
+      transition: all 0.2s ease;
+    }
+    .gate-preview-btn:hover {
+      opacity: 1;
+      color: #fff;
+      border-color: var(--cyan);
+      background: rgba(0, 240, 255, 0.08);
+    }
+
+    /* ======================== RESPONSIVE ======================== */
+    @media (max-width: 720px) {
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 640px) {
+      .hero-card { flex-direction: column; text-align: center; }
+      .hero-badges { justify-content: center; }
+      .progress-wrap { width: 100%; margin: 0 auto; }
+      .day-selector { grid-template-columns: repeat(4, 1fr); }
+      .gate-timer { grid-template-columns: repeat(4, minmax(60px, 84px)); gap: 8px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ======================== 2027 COUNTDOWN GATE ======================== -->
+  <div id="countdown-gate" aria-live="polite">
+    <span class="gate-badge">SAGA 2027 • CONSTÂNCIA</span>
+    <h1>Acesso Liberado na Virada</h1>
+    <p>1.000 horas. 100.000 XP. O jogo começa em 01/01/2027 às 00:00.</p>
+    <div class="gate-timer">
+      <div class="gate-box">
+        <span class="gate-num" id="cd-days">00</span>
+        <span class="gate-label">Dias</span>
+      </div>
+      <div class="gate-box">
+        <span class="gate-num" id="cd-hours">00</span>
+        <span class="gate-label">Horas</span>
+      </div>
+      <div class="gate-box">
+        <span class="gate-num" id="cd-mins">00</span>
+        <span class="gate-label">Min</span>
+      </div>
+      <div class="gate-box">
+        <span class="gate-num" id="cd-secs">00</span>
+        <span class="gate-label">Seg</span>
+      </div>
+    </div>
+    <div class="gate-footer">Foco absoluto até a virada • Alvo #1: Databricks Data Engineer Professional</div>
+    <button type="button" id="gatePreviewBtn" class="gate-preview-btn">Entrar no app (preview)</button>
+  </div>
+
+  <div id="app-root" class="app-container">
+
+    <!-- ======================== HEADER ======================== -->
+    <header class="card app-header">
+      <div class="brand">
+        <div class="brand-mark">&gt;_</div>
+        <div>
+          <div class="brand-title">SAGA 2027</div>
+          <div class="brand-sub">CONSTÂNCIA</div>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" aria-label="Navegação principal">
+        <button type="button" class="nav-tab active" data-tab="hoje">Hoje</button>
+        <button type="button" class="nav-tab" data-tab="bosses">Bosses</button>
+        <button type="button" class="nav-tab" data-tab="sagas">Sagas</button>
+        <button type="button" class="nav-tab" data-tab="graficos">Gráficos</button>
+        <button type="button" class="nav-tab" data-tab="conquistas">Conquistas</button>
+      </nav>
+
+      <div class="header-right">
+        <span id="syncPill" class="sync-pill">
+          <span class="sync-dot"></span>
+          <span id="syncLabel">LOCAL STORAGE</span>
+        </span>
+        <button type="button" id="openGoalsBtn" class="btn btn-cyan">⚙️ Metas</button>
+      </div>
+    </header>
+
+    <!-- Banner de fechamento semanal / penalidade -->
+    <div id="weekBanner" class="alert-banner hidden">
+      <span id="weekBannerText"></span>
+      <button type="button" id="dismissWeekBannerBtn" class="btn btn-sm">OK</button>
+    </div>
+
+    <!-- ======================== TAB 1: HOJE ======================== -->
+    <main id="tab-hoje" class="tab-pane">
+
+      <section class="card hero-card">
+        <div id="avatarBox" class="avatar-box">
+          <svg id="gokuSvg" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" aria-label="Avatar Goku"></svg>
+          <span id="heroLevelTag" class="lvl-tag">LVL 1</span>
+        </div>
+
+        <div class="hero-info">
+          <div class="hero-badges">
+            <span id="previewBadge" class="badge-pill hidden">PREVIEW ATIVO</span>
+            <span class="badge-pill">🔥 Ofensiva: <strong id="streakText">0</strong>d</span>
+          </div>
+          <h2 id="heroFormName" class="hero-form-name">Forma Base</h2>
+          <p class="hero-meta">
+            XP: <strong id="heroTotalXp">0 / 100000 XP</strong> • <span id="heroTotalHours">0.0h / 1000h</span>
+          </p>
+          <div class="progress-wrap">
+            <div class="progress-label">
+              <span id="heroNextHint">Próx. forma: Kaioken</span>
+              <span id="heroXpLabel">0 / 2500 XP</span>
+            </div>
+            <div class="bar-track">
+              <div id="heroXpBar" class="bar-fill" style="width:0%;background:linear-gradient(90deg,#00f0ff,#10b981);"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="score-ring">
+          <svg viewBox="0 0 100 100">
+            <circle cx="50" cy="50" r="42" stroke="#1e293b" stroke-width="8" fill="none" />
+            <circle id="scoreRingCircle" cx="50" cy="50" r="42" stroke="#00f0ff" stroke-width="8" stroke-linecap="round" fill="none" stroke-dasharray="263.89" stroke-dashoffset="263.89" />
+          </svg>
+          <div class="score-ring-text">
+            <span id="scoreRingVal" class="score-ring-val">0.0</span>
+            <span id="scoreRingSub" class="score-ring-sub">SEG</span>
+          </div>
+        </div>
+      </section>
+
+      <section id="daySelector" class="day-selector" aria-label="Dias da semana"></section>
+
+      <section id="pillarsContainer" class="pillars-list"></section>
+
+      <section id="logsCard" class="card">
+        <div id="logsToggleHead" class="logs-head">
+          <span class="logs-title">Registro de Hoje (Logs) • <span id="logsCount">0</span></span>
+          <span id="logsChevron" style="font-family:var(--font-mono);font-size:11px;color:var(--text-muted);">▼</span>
+        </div>
+        <div id="logsList" class="logs-list"></div>
+      </section>
+
+    </main>
+
+    <!-- ======================== TAB 2: BOSSES ======================== -->
+    <section id="tab-bosses" class="tab-pane hidden">
+
+      <!-- Card Interativo: Noite de CS -->
+      <div id="rewardCard" class="card reward-card is-empty">
+        <div class="reward-top">
+          <div class="reward-id">
+            <div class="reward-icon-box" aria-hidden="true">🎮</div>
+            <div>
+              <p class="section-kicker" style="color:var(--purple);">Inventário de Recompensa</p>
+              <h3 class="section-title" style="font-size:18px;">Noite de CS</h3>
+            </div>
+          </div>
+          <span id="rewardCountBadge" class="reward-count-badge">0x DISPONÍVEL</span>
+        </div>
+
+        <div class="reward-rules-row">
+          <span id="ruleAvgChip" class="rule-chip">Média ≥ 7.5 (0.0)</span>
+          <span id="ruleBossChip" class="rule-chip">Bosses ≥ 3/4 (0/4)</span>
+          <span id="ruleOverkillChip" class="rule-chip">Overkill 4/4 (0/4)</span>
+        </div>
+
+        <p id="rewardDesc" class="boss-meta">
+          Resgate +1 ticket quando atingir Média Seg–Sex ≥ 7.5 e pelo menos 3/4 Bosses derrotados.
+        </p>
+
+        <div class="reward-actions">
+          <span id="rewardHint" class="boss-meta">O card fica colorido quando você possui tickets disponíveis.</span>
+          <div class="reward-btn-group">
+            <button type="button" id="redeemCsBtn" class="btn btn-emerald" disabled>Resgatar (+1)</button>
+            <button type="button" id="useCsBtn" class="btn btn-cyan" disabled>Usar (-1)</button>
+            <button type="button" id="zeroCsBtn" class="btn btn-rose" disabled>Zerar</button>
+          </div>
+        </div>
+
+        <div id="rewardHistoryWrap" class="reward-history hidden">
+          <span class="section-kicker" style="color:var(--text-muted);">Histórico de Noite de CS</span>
+          <div id="rewardHistoryList" style="display:flex;flex-direction:column;gap:6px;"></div>
+        </div>
+      </div>
+
+      <div class="section-head">
+        <div>
+          <p class="section-kicker">Raid Semanal • Seg–Sex</p>
+          <h2 class="section-title">Vilões de Dragon Ball</h2>
+        </div>
+        <span class="status-badge emerald" id="bossSummaryBadge">0/4 DERROTADOS</span>
+      </div>
+
+      <div id="bossesGrid" class="grid-2"></div>
+
+      <button type="button" id="closeWeekBtn" class="close-week-btn">
+        🏆 Fechar Semana / Nova Semana
+      </button>
+    </section>
+
+    <!-- ======================== TAB 3: SAGAS ======================== -->
+    <section id="tab-sagas" class="tab-pane hidden">
+      <div class="section-head">
+        <div>
+          <p class="section-kicker" style="color:var(--purple);">Curva de 1000h • 100.000 XP</p>
+          <h2 class="section-title">Sagas &amp; Transformações</h2>
+        </div>
+        <button type="button" id="autoFormBtn" class="btn btn-cyan">Auto (Nível Real)</button>
+      </div>
+      <div id="sagasGrid" class="grid-2"></div>
+    </section>
+
+    <!-- ======================== TAB 4: GRÁFICOS ======================== -->
+    <section id="tab-graficos" class="tab-pane hidden">
+      <div class="section-head">
+        <div>
+          <p class="section-kicker">Desempenho Seg–Sex</p>
+          <h2 class="section-title">Gráficos</h2>
+        </div>
+        <span class="status-badge" id="weeksClosedBadge">0 semanas fechadas</span>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="card kpi-card">
+          <div class="kpi-label">Média Semanal</div>
+          <div id="kpiAvgScore" class="kpi-value" style="color:var(--cyan);">0.0</div>
+        </div>
+        <div class="card kpi-card">
+          <div class="kpi-label">Horas na Semana</div>
+          <div id="kpiWeekHours" class="kpi-value" style="color:var(--emerald);">0.0h</div>
+        </div>
+        <div class="card kpi-card">
+          <div class="kpi-label">Bosses Derrotados</div>
+          <div id="kpiBossWins" class="kpi-value" style="color:var(--amber);">0/4</div>
+        </div>
+        <div class="card kpi-card">
+          <div class="kpi-label">Penalidades XP</div>
+          <div id="kpiPenaltyXp" class="kpi-value" style="color:var(--rose);">0 XP</div>
+        </div>
+      </div>
+
+      <div class="card chart-card">
+        <div class="chart-head">
+          <span>Horas na Semana vs Meta (Dano nos Bosses)</span>
+          <span style="font-size:10px;color:var(--text-muted);">Cor do pilar = Realizado • Cinza = HP Meta</span>
+        </div>
+        <div id="chartHoursWrap" class="svg-wrap"></div>
+      </div>
+
+      <div class="card chart-card">
+        <div class="chart-head">
+          <span>Nota Diária (0 a 10) — Seg–Sex</span>
+          <span style="font-size:10px;color:var(--text-muted);">Tracejado Vermelho: 6.0 • Tracejado Verde: 8.0</span>
+        </div>
+        <div id="chartDailyWrap" class="svg-wrap"></div>
+      </div>
+    </section>
+
+    <!-- ======================== TAB 5: CONQUISTAS ======================== -->
+    <section id="tab-conquistas" class="tab-pane hidden">
+      <div class="section-head">
+        <div>
+          <p class="section-kicker" style="color:var(--amber);">Objetivos 2027</p>
+          <h2 class="section-title">Conquistas</h2>
+        </div>
+        <button type="button" id="openAddAchBtn" class="btn btn-cyan">+ Nova Conquista</button>
+      </div>
+
+      <div class="card ach-summary-card">
+        <div class="ach-summary-top">
+          <div>
+            <p class="section-kicker">Progresso Geral</p>
+            <div id="achSummaryCount" class="ach-summary-count">0 / 6 Conquistadas</div>
+          </div>
+          <span id="achSummaryPct" class="ach-summary-pct">0%</span>
+        </div>
+        <div class="bar-track" style="height:10px;">
+          <div id="achSummaryBar" class="bar-fill" style="width:0%;background:linear-gradient(90deg,#00f0ff,#10b981,#a855f7);"></div>
+        </div>
+      </div>
+
+      <div id="achievementsGrid" class="grid-2"></div>
+    </section>
+
+  </div>
+
+  <!-- ======================== MODAL: NOVA CONQUISTA ======================== -->
+  <div id="achModal" class="modal-backdrop hidden">
+    <div class="card modal-panel">
+      <div class="modal-head">
+        <div>
+          <p class="section-kicker">Objetivos 2027</p>
+          <h3 class="section-title" style="font-size:16px;">Nova Conquista</h3>
+        </div>
+        <button type="button" id="closeAchModalBtn" class="btn btn-sm">Fechar</button>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:12px;">
+        <label class="modal-label">
+          Título da conquista
+          <input type="text" id="achModalTitleInput" class="modal-input" style="width:100%;font-family:var(--font-sans);" placeholder="Ex: Finalizar Pós em AI Engineering" />
+        </label>
+        <label class="modal-label">
+          Categoria
+          <input type="text" id="achModalCategoryInput" class="modal-input" style="width:100%;font-family:var(--font-sans);" placeholder="Ex: Certificação, Carreira, Físico..." />
+        </label>
+      </div>
+
+      <div class="modal-foot" style="justify-content:flex-end;">
+        <button type="button" id="cancelAchModalBtn" class="btn">Cancelar</button>
+        <button type="button" id="confirmAchModalBtn" class="btn btn-emerald">Adicionar Card</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================== MODAL: SALVAR LOG / TIMER ======================== -->
+  <div id="logModal" class="modal-backdrop hidden">
+    <div class="card modal-panel">
+      <div class="modal-head">
+        <div>
+          <p class="section-kicker">Registrar Sessão</p>
+          <h3 id="logModalTitle" class="section-title" style="font-size:16px;">Salvar horas</h3>
+        </div>
+        <button type="button" id="closeLogModalBtn" class="btn btn-sm">Fechar</button>
+      </div>
+
+      <div class="modal-row">
+        <div>
+          <div style="font-size:13px;font-weight:700;color:#fff;">Horas a registrar</div>
+          <div id="logModalSub" class="boss-meta">Pilar selecionado</div>
+        </div>
+        <input type="number" id="logModalHours" class="modal-input" step="0.05" min="0.01" max="16" />
+      </div>
+
+      <div>
+        <label for="logModalComment" class="modal-label" style="margin-bottom:6px;">Comentário (opcional)</label>
+        <textarea id="logModalComment" class="modal-textarea" placeholder="Ex: Peito e costas, aula de RAG, episódio sem legenda..."></textarea>
+      </div>
+
+      <div class="modal-foot" style="justify-content:flex-end;">
+        <button type="button" id="cancelLogModalBtn" class="btn">Cancelar</button>
+        <button type="button" id="confirmLogModalBtn" class="btn btn-emerald">Confirmar e Salvar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================== MODAL: METAS ======================== -->
+  <div id="goalsModal" class="modal-backdrop hidden">
+    <div class="card modal-panel">
+      <div class="modal-head">
+        <div>
+          <p class="section-kicker">Configurações</p>
+          <h3 class="section-title" style="font-size:16px;">Metas Diárias e Semanais</h3>
+        </div>
+        <button type="button" id="closeGoalsBtn" class="btn btn-sm">Fechar</button>
+      </div>
+
+      <div id="goalsForm" style="display:flex;flex-direction:column;gap:10px;"></div>
+
+      <div class="modal-foot">
+        <button type="button" id="resetDataBtn" class="btn btn-rose btn-sm">Resetar Dados</button>
+        <div style="display:flex;gap:8px;">
+          <button type="button" id="cancelGoalsBtn" class="btn">Cancelar</button>
+          <button type="button" id="saveGoalsBtn" class="btn btn-cyan">Salvar Metas</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script>
+    // Optional Supabase credentials (leave empty to use localStorage only)
+    const SUPABASE_URL = '';
+    const SUPABASE_ANON_KEY = '';
+
+    document.addEventListener('DOMContentLoaded', () => {
+      'use strict';
+
+      /* ======================== 2027 COUNTDOWN GATE ======================== */
+      const TARGET_2027 = new Date('2027-01-01T00:00:00-03:00').getTime();
+      const gateEl = document.getElementById('countdown-gate');
+      const appRootEl = document.getElementById('app-root');
+      const cdDaysEl = document.getElementById('cd-days');
+      const cdHoursEl = document.getElementById('cd-hours');
+      const cdMinsEl = document.getElementById('cd-mins');
+      const cdSecsEl = document.getElementById('cd-secs');
+      const gatePreviewBtn = document.getElementById('gatePreviewBtn');
+      const isPreviewBypass = new URLSearchParams(window.location.search).get('preview') === '1';
+      let cdTimerId = null;
+
+      function pad2(n) { return String(Math.max(0, Math.floor(n))).padStart(2, '0'); }
+
+      function unlockAppGate() {
+        if (cdTimerId) { clearInterval(cdTimerId); cdTimerId = null; }
+        if (gateEl) gateEl.style.display = 'none';
+        if (appRootEl) {
+          appRootEl.style.display = '';
+          appRootEl.inert = false;
+        }
+        document.body.style.overflow = '';
+      }
+
+      if (gatePreviewBtn) {
+        gatePreviewBtn.addEventListener('click', unlockAppGate);
+      }
+
+      if (isPreviewBypass || Date.now() >= TARGET_2027) {
+        unlockAppGate();
+      } else {
+        if (appRootEl) {
+          appRootEl.style.display = 'none';
+          appRootEl.inert = true;
+        }
+        if (gateEl) gateEl.style.display = 'flex';
+        document.body.style.overflow = 'hidden';
+
+        const updateCountdown = () => {
+          const diff = TARGET_2027 - Date.now();
+          if (diff <= 0) {
+            unlockAppGate();
+            return;
+          }
+          cdDaysEl.textContent = pad2(diff / 86400000);
+          cdHoursEl.textContent = pad2((diff / 3600000) % 24);
+          cdMinsEl.textContent = pad2((diff / 60000) % 60);
+          cdSecsEl.textContent = pad2((diff / 1000) % 60);
+        };
+        updateCountdown();
+        cdTimerId = setInterval(updateCountdown, 1000);
+      }
+
+      const STORAGE_KEY = 'saga_2027_v3';
+      const XP_PER_HOUR = 100;
+      const RING_CIRCUMFERENCE = 2 * Math.PI * 42;
+      const hasSupabase = Boolean(SUPABASE_URL.trim() && SUPABASE_ANON_KEY.trim());
+
+      const DAYS = [
+        { id: 'seg', short: 'SEG', full: 'Segunda-feira', isWeekend: false },
+        { id: 'ter', short: 'TER', full: 'Terça-feira', isWeekend: false },
+        { id: 'qua', short: 'QUA', full: 'Quarta-feira', isWeekend: false },
+        { id: 'qui', short: 'QUI', full: 'Quinta-feira', isWeekend: false },
+        { id: 'sex', short: 'SEX', full: 'Sexta-feira', isWeekend: false },
+        { id: 'sab', short: 'SÁB', full: 'Sábado', isWeekend: true },
+        { id: 'dom', short: 'DOM', full: 'Domingo', isWeekend: true }
+      ];
+
+      /* ======================== DETAILED BOSS SVGs ======================== */
+      function buildBrolySvg() {
+        return '<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">' +
+          '<defs>' +
+            '<radialGradient id="brolyAura" cx="50%" cy="54%" r="50%">' +
+              '<stop offset="0%" stop-color="#bef264" stop-opacity="0.55"/>' +
+              '<stop offset="65%" stop-color="#10b981" stop-opacity="0.22"/>' +
+              '<stop offset="100%" stop-color="#052e16" stop-opacity="0"/>' +
+            '</radialGradient>' +
+          '</defs>' +
+          '<circle cx="60" cy="60" r="52" fill="url(#brolyAura)" class="aura-breath"/>' +
+          '<circle cx="16" cy="48" r="2.4" fill="#bef264" class="ki-rise"/>' +
+          '<circle cx="104" cy="42" r="2.2" fill="#4ade80" class="ki-rise k2"/>' +
+          '<g class="boss-float">' +
+            '<path d="M18 68L10 42L26 44L22 18L42 30L56 6L68 28L90 12L86 38L110 34L98 62L88 74L32 74Z" fill="#a3e635" stroke="#223042" stroke-width="5.5" stroke-linejoin="round" stroke-linecap="round"/>' +
+            '<path d="M32 104C32 88 44 82 60 82C76 82 88 88 88 104Z" fill="#ffd4c4" stroke="#223042" stroke-width="5.5" stroke-linejoin="round"/>' +
+            '<rect x="46" y="72" width="28" height="16" rx="4" fill="#ffd4c4" stroke="#223042" stroke-width="5"/>' +
+            '<path d="M46 72L60 86L74 72Z" fill="#f29b82"/>' +
+            '<path d="M34 46H86V62C86 73 73 80 60 80C47 80 34 73 34 62Z" fill="#ffd4c4" stroke="#223042" stroke-width="5.5" stroke-linejoin="round"/>' +
+            '<path d="M34 46H86L60 57Z" fill="#f29b82" opacity="0.75"/>' +
+            '<path d="M43 53L56 58M77 53L64 58" stroke="#223042" stroke-width="4.5" stroke-linecap="round"/>' +
+            '<rect x="43" y="57" width="13" height="9" rx="2" fill="#0b0f17"/>' +
+            '<rect x="64" y="57" width="13" height="9" rx="2" fill="#0b0f17"/>' +
+            '<circle cx="49.5" cy="61.5" r="2.6" fill="#ecfdf5"/>' +
+            '<circle cx="70.5" cy="61.5" r="2.6" fill="#ecfdf5"/>' +
+            '<polygon points="60,64 56,70 64,70" fill="#223042"/>' +
+            '<path d="M52 74Q60 72 68 74" stroke="#223042" stroke-width="3.5" fill="none" stroke-linecap="round"/>' +
+            '<path d="M44 50L52 67" stroke="#e11d48" stroke-width="2.6" stroke-linecap="round"/>' +
+          '</g>' +
+        '</svg>';
+      }
+
+      function buildCellSvg() {
+        return '<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">' +
+          '<defs>' +
+            '<radialGradient id="cellAura" cx="50%" cy="54%" r="50%">' +
+              '<stop offset="0%" stop-color="#22d3ee" stop-opacity="0.52"/>' +
+              '<stop offset="65%" stop-color="#10b981" stop-opacity="0.22"/>' +
+              '<stop offset="100%" stop-color="#042f2e" stop-opacity="0"/>' +
+            '</radialGradient>' +
+          '</defs>' +
+          '<circle cx="60" cy="60" r="52" fill="url(#cellAura)" class="aura-breath"/>' +
+          '<circle cx="18" cy="52" r="2.2" fill="#22d3ee" class="ki-rise k2"/>' +
+          '<circle cx="102" cy="46" r="2.2" fill="#4ade80" class="ki-rise"/>' +
+          '<g class="boss-float">' +
+            '<path d="M24 44L30 10L48 28L60 22L72 28L90 10L96 44L88 68H32Z" fill="#22c55e" stroke="#223042" stroke-width="5.5" stroke-linejoin="round"/>' +
+            '<ellipse cx="60" cy="28" rx="10" ry="6" fill="#0b0f17" stroke="#22d3ee" stroke-width="2.5"/>' +
+            '<circle cx="38" cy="26" r="3" fill="#0b0f17"/><circle cx="82" cy="26" r="3" fill="#0b0f17"/>' +
+            '<path d="M30 104C30 88 43 82 60 82C77 82 90 88 90 104Z" fill="#0f172a" stroke="#223042" stroke-width="5.5" stroke-linejoin="round"/>' +
+            '<path d="M38 46H82V64C82 75 72 82 60 82C48 82 38 75 38 64Z" fill="#f8fafc" stroke="#223042" stroke-width="5.5" stroke-linejoin="round"/>' +
+            '<path d="M38 56L46 62L46 78M82 56L74 62L74 78" stroke="#7e22ce" stroke-width="4" fill="none" stroke-linecap="round"/>' +
+            '<rect x="44" y="56" width="12" height="8" rx="2" fill="#0b0f17"/>' +
+            '<rect x="64" y="56" width="12" height="8" rx="2" fill="#0b0f17"/>' +
+            '<circle cx="50" cy="60" r="2.6" fill="#f43f5e"/><circle cx="70" cy="60" r="2.6" fill="#f43f5e"/>' +
+            '<polygon points="60,63 56.5,69 63.5,69" fill="#223042"/>' +
+            '<path d="M52 74Q60 76 68 73" stroke="#223042" stroke-width="3.5" fill="none" stroke-linecap="round"/>' +
+          '</g>' +
+        '</svg>';
+      }
+
+      function buildFreezaSvg() {
+        return '<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">' +
+          '<defs>' +
+            '<radialGradient id="freezaAura" cx="50%" cy="54%" r="50%">' +
+              '<stop offset="0%" stop-color="#e879f9" stop-opacity="0.52"/>' +
+              '<stop offset="65%" stop-color="#9333ea" stop-opacity="0.22"/>' +
+              '<stop offset="100%" stop-color="#2e1065" stop-opacity="0"/>' +
+            '</radialGradient>' +
+          '</defs>' +
+          '<circle cx="60" cy="60" r="52" fill="url(#freezaAura)" class="aura-breath"/>' +
+          '<circle cx="18" cy="40" r="2.4" fill="#e879f9" class="ki-rise k3"/>' +
+          '<circle cx="102" cy="54" r="2.2" fill="#c084fc" class="ki-rise"/>' +
+          '<g class="boss-float">' +
+            '<path d="M30 104C30 88 43 82 60 82C77 82 90 88 90 104Z" fill="#f8fafc" stroke="#223042" stroke-width="5.5" stroke-linejoin="round"/>' +
+            '<ellipse cx="60" cy="96" rx="18" ry="8" fill="#a855f7" stroke="#223042" stroke-width="4"/>' +
+            '<ellipse cx="28" cy="56" rx="8" ry="12" fill="#7e22ce" stroke="#223042" stroke-width="5"/>' +
+            '<ellipse cx="92" cy="56" rx="8" ry="12" fill="#7e22ce" stroke="#223042" stroke-width="5"/>' +
+            '<ellipse cx="60" cy="54" rx="28" ry="30" fill="#f8fafc" stroke="#223042" stroke-width="5.5"/>' +
+            '<path d="M34 44C34 23 86 23 86 44C76 38 44 38 34 44Z" fill="#9333ea" stroke="#223042" stroke-width="4.5"/>' +
+            '<path d="M44 58L47 72M76 58L73 72" stroke="#581c87" stroke-width="3" stroke-linecap="round"/>' +
+            '<rect x="42" y="54" width="14" height="8" rx="2" fill="#0b0f17"/>' +
+            '<rect x="64" y="54" width="14" height="8" rx="2" fill="#0b0f17"/>' +
+            '<circle cx="49" cy="58" r="2.6" fill="#ef4444"/><circle cx="71" cy="58" r="2.6" fill="#ef4444"/>' +
+            '<path d="M51 71Q60 74 69 70" stroke="#223042" stroke-width="3.5" fill="none" stroke-linecap="round"/>' +
+          '</g>' +
+        '</svg>';
+      }
+
+      function buildBuuSvg() {
+        return '<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">' +
+          '<defs>' +
+            '<radialGradient id="buuAura" cx="50%" cy="54%" r="50%">' +
+              '<stop offset="0%" stop-color="#f9a8d4" stop-opacity="0.56"/>' +
+              '<stop offset="65%" stop-color="#ec4899" stop-opacity="0.22"/>' +
+              '<stop offset="100%" stop-color="#500724" stop-opacity="0"/>' +
+            '</radialGradient>' +
+          '</defs>' +
+          '<circle cx="60" cy="60" r="52" fill="url(#buuAura)" class="aura-breath"/>' +
+          '<circle cx="20" cy="46" r="2.6" fill="#f9a8d4" class="ki-rise"/>' +
+          '<circle cx="100" cy="42" r="2.4" fill="#f472b6" class="ki-rise k2"/>' +
+          '<g class="boss-float">' +
+            '<path d="M54 34C56 12 84 6 94 20C100 29 90 38 80 32C73 28 67 28 63 36Z" fill="#f472b6" stroke="#223042" stroke-width="5.5" stroke-linejoin="round"/>' +
+            '<path d="M32 104C32 88 44 82 60 82C76 82 88 88 88 104Z" fill="#f8fafc" stroke="#223042" stroke-width="5.5" stroke-linejoin="round"/>' +
+            '<circle cx="60" cy="95" r="9" fill="#facc15" stroke="#223042" stroke-width="3.5"/>' +
+            '<path d="M55 98L57 91L60 96L63 91L65 98" stroke="#223042" stroke-width="2.4" fill="none" stroke-linejoin="round"/>' +
+            '<ellipse cx="60" cy="56" rx="28" ry="26" fill="#f472b6" stroke="#223042" stroke-width="5.5"/>' +
+            '<path d="M42 52L55 56M78 52L65 56" stroke="#223042" stroke-width="4.5" stroke-linecap="round"/>' +
+            '<rect x="42" y="56" width="13" height="7" rx="2" fill="#0b0f17"/>' +
+            '<rect x="65" y="56" width="13" height="7" rx="2" fill="#0b0f17"/>' +
+            '<circle cx="48.5" cy="59.5" r="2.2" fill="#fb7185"/><circle cx="71.5" cy="59.5" r="2.2" fill="#fb7185"/>' +
+            '<path d="M44 69Q60 80 76 69" stroke="#223042" stroke-width="4" fill="none" stroke-linecap="round"/>' +
+          '</g>' +
+        '</svg>';
+      }
+
+      /* ======================== BOLD FLAT-VECTOR MASCOT GOKU SVG ======================== */
+      function buildCr7PrimeSvg(t) {
+        const uid = 'cr7_' + t.level;
+        const outline = '#1c2736';
+        return '<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">' +
+          '<defs>' +
+            '<radialGradient id="' + uid + '_outer" cx="50%" cy="56%" r="50%">' +
+              '<stop offset="0%" stop-color="#fef08a" stop-opacity="0.72"/>' +
+              '<stop offset="42%" stop-color="#facc15" stop-opacity="0.42"/>' +
+              '<stop offset="72%" stop-color="#f97316" stop-opacity="0.18"/>' +
+              '<stop offset="100%" stop-color="#f97316" stop-opacity="0"/>' +
+            '</radialGradient>' +
+            '<radialGradient id="' + uid + '_core" cx="50%" cy="54%" r="36%">' +
+              '<stop offset="0%" stop-color="#fef9c3" stop-opacity="0.8"/>' +
+              '<stop offset="65%" stop-color="#facc15" stop-opacity="0.28"/>' +
+              '<stop offset="100%" stop-color="#facc15" stop-opacity="0"/>' +
+            '</radialGradient>' +
+          '</defs>' +
+          '<circle cx="60" cy="62" r="54" fill="url(#' + uid + '_outer)" class="aura-breath"/>' +
+          '<circle cx="60" cy="60" r="38" fill="url(#' + uid + '_core)" class="aura-breath"/>' +
+          '<path d="M18 106C10 86 14 66 24 52C18 40 24 22 36 16C34 26 38 30 42 26C48 12 56 6 60 4C64 6 72 12 78 26C82 30 86 26 84 16C96 22 102 40 96 52C106 66 110 86 102 106Z" fill="#f97316" opacity="0.22" class="wisp-wave"/>' +
+          '<path d="M24 106C18 88 22 70 30 56C26 44 32 28 42 22C42 30 46 32 50 26C54 14 58 10 60 8C62 10 66 14 70 26C74 32 78 30 78 22C88 28 94 44 90 56C98 70 102 88 96 106Z" fill="#facc15" opacity="0.28" class="wisp-wave"/>' +
+          '<line x1="20" y1="90" x2="20" y2="68" stroke="#fef08a" stroke-width="2" stroke-linecap="round" opacity="0.65" class="ki-rise"/>' +
+          '<line x1="100" y1="86" x2="100" y2="62" stroke="#fef08a" stroke-width="2" stroke-linecap="round" opacity="0.65" class="ki-rise k2"/>' +
+          '<line x1="30" y1="42" x2="30" y2="24" stroke="#facc15" stroke-width="1.6" stroke-linecap="round" opacity="0.55" class="ki-rise k3"/>' +
+          '<line x1="90" y1="38" x2="90" y2="20" stroke="#facc15" stroke-width="1.6" stroke-linecap="round" opacity="0.55" class="ki-rise"/>' +
+          '<circle cx="15" cy="52" r="2.6" fill="#fef08a" class="ki-rise"/>' +
+          '<circle cx="105" cy="48" r="2.4" fill="#facc15" class="ki-rise k2"/>' +
+          '<circle cx="24" cy="76" r="2.1" fill="#fef9c3" class="ki-rise k3"/>' +
+          '<circle cx="96" cy="74" r="2.3" fill="#fef08a" class="ki-rise"/>' +
+          '<circle cx="44" cy="12" r="1.9" fill="#fef9c3" class="ki-rise k2"/>' +
+          '<circle cx="78" cy="13" r="1.8" fill="#facc15" class="ki-rise k3"/>' +
+          '<g class="hero-float">' +
+            '<path d="M22 104C24 85 38 78 60 78C82 78 96 85 98 104Z" fill="#ffffff" stroke="' + outline + '" stroke-width="5.5" stroke-linejoin="round"/>' +
+            '<path d="M24 104C26 88 38 82 52 80L38 104Z" fill="#e2e8f0" opacity="0.85"/>' +
+            '<path d="M96 104C94 88 82 82 68 80L82 104Z" fill="#e2e8f0" opacity="0.85"/>' +
+            '<path d="M27 89C31 84 37 81 42 79.5" fill="none" stroke="#facc15" stroke-width="1.8" stroke-linecap="round"/>' +
+            '<path d="M30 93C34 88 39 84.5 44 83" fill="none" stroke="#facc15" stroke-width="1.8" stroke-linecap="round"/>' +
+            '<path d="M33 97C36.5 92.5 41 88.5 45.5 86.5" fill="none" stroke="#facc15" stroke-width="1.8" stroke-linecap="round"/>' +
+            '<path d="M93 89C89 84 83 81 78 79.5" fill="none" stroke="#facc15" stroke-width="1.8" stroke-linecap="round"/>' +
+            '<path d="M90 93C86 88 81 84.5 76 83" fill="none" stroke="#facc15" stroke-width="1.8" stroke-linecap="round"/>' +
+            '<path d="M87 97C83.5 92.5 79 88.5 74.5 86.5" fill="none" stroke="#facc15" stroke-width="1.8" stroke-linecap="round"/>' +
+            '<path d="M25 90C28 84 36 80 44 79" fill="none" stroke="#fef08a" stroke-width="2" stroke-linecap="round" opacity="0.8"/>' +
+            '<path d="M95 90C92 84 84 80 76 79" fill="none" stroke="#fef08a" stroke-width="2" stroke-linecap="round" opacity="0.8"/>' +
+            '<path d="M42.5 78L60 93L77.5 78" fill="none" stroke="#1e293b" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>' +
+            '<path d="M43 78L60 92L77 78" fill="none" stroke="#facc15" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>' +
+            '<path d="M45 77L60 89L75 77Z" fill="#f7bc91" stroke="' + outline + '" stroke-width="2.5" stroke-linejoin="round"/>' +
+            '<circle cx="77" cy="94" r="5.5" fill="#ffffff" stroke="#facc15" stroke-width="1.8"/>' +
+            '<path d="M73.5 97.5L80.5 90.5" stroke="#1d4ed8" stroke-width="2" stroke-linecap="round"/>' +
+            '<path d="M74 88.2L75.5 85.8L77 87.5L78.5 85.8L80 88.2Z" fill="#facc15" stroke="#1e293b" stroke-width="0.8" stroke-linejoin="round"/>' +
+            '<path d="M39 91H47L42 102" fill="none" stroke="#1c2736" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"/>' +
+            '<path d="M39 91H47L42 102" fill="none" stroke="#facc15" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>' +
+            '<rect x="49" y="68" width="22" height="14" rx="4" fill="#f7bc91" stroke="' + outline + '" stroke-width="5" stroke-linejoin="round"/>' +
+            '<path d="M49 68H71V74C66 78 54 78 49 74Z" fill="#e59a6e" opacity="0.8"/>' +
+            '<circle cx="34" cy="57" r="7" fill="#f7bc91" stroke="' + outline + '" stroke-width="4.5"/>' +
+            '<circle cx="34" cy="57" r="2.8" fill="#e59a6e"/>' +
+            '<circle cx="86" cy="57" r="7" fill="#f7bc91" stroke="' + outline + '" stroke-width="4.5"/>' +
+            '<circle cx="86" cy="57" r="2.8" fill="#e59a6e"/>' +
+            '<circle cx="87.5" cy="65.5" r="2.2" fill="#facc15" stroke="' + outline + '" stroke-width="1.2"/>' +
+            '<path d="M36 42H84V57C84 70 73 79 60 79C47 79 36 70 36 57Z" fill="#f7bc91" stroke="' + outline + '" stroke-width="5" stroke-linejoin="round"/>' +
+            '<path d="M38 42H82L60 50Z" fill="#e59a6e" opacity="0.45"/>' +
+            '<path d="M41 50L56 54.5L54.5 58.2L40 54Z" fill="' + outline + '" stroke="' + outline + '" stroke-width="1.2" stroke-linejoin="round"/>' +
+            '<path d="M79 50L64 54.5L65.5 58.2L80 54Z" fill="' + outline + '" stroke="' + outline + '" stroke-width="1.2" stroke-linejoin="round"/>' +
+            '<circle cx="49.5" cy="59.5" r="4" fill="' + outline + '"/>' +
+            '<circle cx="70.5" cy="59.5" r="4" fill="' + outline + '"/>' +
+            '<circle cx="49.5" cy="59.5" r="2" fill="#fef08a" opacity="0.35"/>' +
+            '<circle cx="70.5" cy="59.5" r="2" fill="#fef08a" opacity="0.35"/>' +
+            '<circle cx="50.8" cy="58.2" r="1.45" fill="#ffffff"/>' +
+            '<circle cx="71.8" cy="58.2" r="1.45" fill="#ffffff"/>' +
+            '<polygon points="60,62 56.2,68 63.8,68" fill="' + outline + '"/>' +
+            '<path d="M53.5 72.5Q60.5 74.5 66.5 70.5" fill="none" stroke="' + outline + '" stroke-width="3.2" stroke-linecap="round"/>' +
+            '<path d="M35 49L34 36L40 24L49 27L45 14L61 23L60 12L74 22L83 28L85 49C82 43 79 40 74 39L60 44L46 39C41 40 38 43 35 49Z" fill="#5a3825" stroke="' + outline + '" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>' +
+            '<path d="M35 49L34 37L40 35L41 45C38 45 36.5 47 35 49Z" fill="#43281a"/>' +
+            '<path d="M85 49L84 37L78 35L77 45C80 45 83.5 47 85 49Z" fill="#43281a"/>' +
+            '<path d="M47 21L58 27L59 18L70 25" fill="none" stroke="#784c33" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>' +
+            '<path d="M45 14L50 18M60 12L64 16M74 22L79 26" fill="none" stroke="#fef08a" stroke-width="1.8" stroke-linecap="round" opacity="0.85"/>' +
+            '<line x1="74" y1="30" x2="67" y2="41" stroke="#f7bc91" stroke-width="2.6" stroke-linecap="round"/>' +
+          '</g>' +
+          '<polyline points="12,34 22,42 15,50 26,60" stroke="#fef9c3" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round" class="spark-anim"/>' +
+          '<polyline points="108,30 97,40 104,48 93,58" stroke="#facc15" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round" class="spark-anim"/>' +
+          '<polyline points="16,84 24,78 20,90 29,84" stroke="#facc15" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round" class="spark-anim"/>' +
+          '<polyline points="104,82 95,76 99,88 90,82" stroke="#fef9c3" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round" class="spark-anim"/>' +
+        '</svg>';
+      }
+
+      function buildGokuSvg(t) {
+        if (t.style === 'cr7') return buildCr7PrimeSvg(t);
+        const uid = 'gk_' + t.level;
+        const isSSJ3 = t.style === 'ssj3';
+        const isSSBK = t.style === 'ssbk';
+        const isUI = t.style === 'ui';
+        const isMUI = t.style === 'mui';
+        const outline = '#223042';
+
+        const backHair = isSSJ3
+          ? '<path d="M22 46L6 106L26 92L28 118L48 98L60 118L72 98L92 118L94 92L114 106L98 46Z" fill="' + t.hair + '" stroke="' + outline + '" stroke-width="5.5" stroke-linejoin="round" stroke-linecap="round"/>'
+          : '';
+
+        const mainHair = isSSJ3
+          ? 'M28 56L10 40L28 34L14 14L40 24L46 4L60 22L74 4L80 24L106 14L92 34L110 40L92 56L84 44H36Z'
+          : 'M30 58L12 44L28 38L16 20L38 28L42 8L58 26L68 6L76 28L96 14L92 34L108 40L94 56L86 44H34Z';
+
+        const hairInnerLines =
+          '<path d="M40 30L48 44M78 28L70 44M26 42L38 48M94 42L82 48" stroke="' + outline + '" stroke-width="3" stroke-linecap="round" opacity="0.72"/>';
+
+        const centralBang =
+          '<path d="M60 40C50 40 46 52 54 64C54 55 58 48 66 46C65 42 63 40 60 40Z" fill="' + t.hairHi + '" stroke="' + outline + '" stroke-width="4.5" stroke-linejoin="round"/>';
+
+        const browsSvg = isSSJ3
+          ? '<path d="M40 53L56 59M80 53L64 59" stroke="#f29b82" stroke-width="5.5" stroke-linecap="round"/>'
+          : '<polygon points="39,51 56,57 54,61 38,56" fill="' + t.hair + '" stroke="' + outline + '" stroke-width="3.2" stroke-linejoin="round"/>' +
+            '<polygon points="81,51 64,57 66,61 82,56" fill="' + t.hair + '" stroke="' + outline + '" stroke-width="3.2" stroke-linejoin="round"/>';
+
+        const doubleAuraSvg = isSSBK
+          ? '<circle cx="60" cy="60" r="54" fill="none" stroke="#f43f5e" stroke-width="4" stroke-dasharray="14 8" class="aura-breath"/>'
+          : '';
+
+        const sparksSvg = t.sparks
+          ? '<polyline points="14,30 22,40 16,46 25,54" stroke="#38bdf8" stroke-width="2.6" fill="none" stroke-linecap="round" class="spark-anim"/>' +
+            '<polyline points="106,26 97,38 103,44 93,54" stroke="#7dd3fc" stroke-width="2.6" fill="none" stroke-linecap="round" class="spark-anim"/>'
+          : '';
+
+        const dotsSvg =
+          '<circle cx="16" cy="48" r="2.6" fill="' + t.dot + '" class="ki-rise"/>' +
+          '<circle cx="104" cy="44" r="2.2" fill="' + t.dot + '" class="ki-rise k2"/>' +
+          '<circle cx="22" cy="76" r="2" fill="' + t.aura2 + '" class="ki-rise k3"/>' +
+          '<circle cx="98" cy="72" r="2.4" fill="' + t.dot + '" class="ki-rise"/>' +
+          ((isUI || isMUI) ? '<circle cx="52" cy="14" r="2" fill="#e0f2fe" class="ki-rise k2"/><circle cx="76" cy="16" r="1.8" fill="#7dd3fc" class="ki-rise k3"/>' : '');
+
+        const outfitSvg = (isUI || isMUI)
+          ? (
+              '<path d="M18 116C20 96 34 86 50 84H70C86 86 100 96 102 116Z" fill="#1e293b" stroke="' + outline + '" stroke-width="5.5" stroke-linejoin="round"/>' +
+              '<path d="M40 86L60 108L80 86Z" fill="#0f172a" stroke="' + outline + '" stroke-width="4" stroke-linejoin="round"/>' +
+              '<path d="M46 86L60 100L74 86Z" fill="#ffd4c4"/>' +
+              '<path d="M31 94L42 114M89 94L78 114" stroke="' + outline + '" stroke-width="3.2" stroke-linecap="round" opacity="0.8"/>' +
+              (isMUI ? '<path d="M26 104L36 100M84 102L94 106" stroke="#7dd3fc" stroke-width="2.2" stroke-linecap="round" opacity="0.65"/>' : '')
+            )
+          : (
+              '<path d="M18 116C20 96 34 86 50 84H70C86 86 100 96 102 116Z" fill="#1d4ed8" stroke="' + outline + '" stroke-width="5.5" stroke-linejoin="round"/>' +
+              '<path d="M42 84L60 98L78 84Z" fill="#ffd4c4" stroke="' + outline + '" stroke-width="3.2" stroke-linejoin="round"/>' +
+              '<path d="M20 116C22 97 35 88 46 85L60 114H20Z" fill="#f97316" stroke="' + outline + '" stroke-width="5" stroke-linejoin="round"/>' +
+              '<path d="M100 116C98 97 85 88 74 85L60 114H100Z" fill="#f97316" stroke="' + outline + '" stroke-width="5" stroke-linejoin="round"/>' +
+              '<path d="M44 85L60 114L52 114L38 89Z" fill="#fb923c" stroke="' + outline + '" stroke-width="2.8" stroke-linejoin="round"/>' +
+              '<path d="M76 85L60 114L68 114L82 89Z" fill="#ea580c" stroke="' + outline + '" stroke-width="2.8" stroke-linejoin="round"/>'
+            );
+
+        return '<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">' +
+          '<defs>' +
+            '<radialGradient id="' + uid + '_aura" cx="50%" cy="54%" r="50%">' +
+              '<stop offset="0%" stop-color="' + t.aura2 + '" stop-opacity="0.58"/>' +
+              '<stop offset="60%" stop-color="' + t.aura + '" stop-opacity="0.22"/>' +
+              '<stop offset="100%" stop-color="' + t.aura + '" stop-opacity="0"/>' +
+            '</radialGradient>' +
+          '</defs>' +
+          doubleAuraSvg +
+          '<circle cx="60" cy="60" r="52" fill="url(#' + uid + '_aura)" class="aura-breath"/>' +
+          dotsSvg +
+          '<g class="hero-float">' +
+            backHair +
+            outfitSvg +
+            '<circle cx="34" cy="60" r="8" fill="#ffd4c4" stroke="' + outline + '" stroke-width="5"/>' +
+            '<circle cx="34" cy="60" r="3.4" fill="#f29b82"/>' +
+            '<circle cx="86" cy="60" r="8" fill="#ffd4c4" stroke="' + outline + '" stroke-width="5"/>' +
+            '<circle cx="86" cy="60" r="3.4" fill="#f29b82"/>' +
+            '<rect x="46" y="74" width="28" height="16" rx="4" fill="#ffd4c4" stroke="' + outline + '" stroke-width="5.5" stroke-linejoin="round"/>' +
+            '<polygon points="46,74 74,74 60,88" fill="#f29b82"/>' +
+            '<path d="M35 44H85V60C85 73 73 83 60 83C47 83 35 73 35 60Z" fill="#ffd4c4" stroke="' + outline + '" stroke-width="5.5" stroke-linejoin="round"/>' +
+            '<path d="M38 44H82L60 58Z" fill="#f29b82" opacity="0.78"/>' +
+            '<rect x="42" y="57" width="14" height="9" rx="2.2" fill="#ffffff" stroke="' + outline + '" stroke-width="3.2" stroke-linejoin="round"/>' +
+            '<rect x="64" y="57" width="14" height="9" rx="2.2" fill="#ffffff" stroke="' + outline + '" stroke-width="3.2" stroke-linejoin="round"/>' +
+            '<circle cx="50" cy="61.5" r="2.8" fill="' + t.iris + '"/>' +
+            '<circle cx="70" cy="61.5" r="2.8" fill="' + t.iris + '"/>' +
+            '<circle cx="50.8" cy="60.7" r="0.9" fill="#ffffff"/>' +
+            '<circle cx="70.8" cy="60.7" r="0.9" fill="#ffffff"/>' +
+            browsSvg +
+            '<polygon points="60,65 56,71 64,71" fill="' + outline + '"/>' +
+            '<path d="M53 76Q60 73.5 67 76" stroke="' + outline + '" stroke-width="3.6" fill="none" stroke-linecap="round"/>' +
+            '<path d="M57 80.5H63" stroke="#f29b82" stroke-width="2.4" stroke-linecap="round"/>' +
+            '<path d="' + mainHair + '" fill="' + t.hair + '" stroke="' + outline + '" stroke-width="5.5" stroke-linejoin="round" stroke-linecap="round"/>' +
+            hairInnerLines +
+            centralBang +
+          '</g>' +
+          sparksSvg +
+        '</svg>';
+      }
+
+      const DEFAULT_PILLARS = [
+        { id: 'treino', name: 'Treino', boss: 'Broly', weight: 35, dailyTarget: 1.0, weeklyHP: 3.0, color: '#10b981', bossSvg: buildBrolySvg() },
+        { id: 'estudos', name: 'Estudos', boss: 'Cell', weight: 30, dailyTarget: 1.5, weeklyHP: 6.0, color: '#00f0ff', bossSvg: buildCellSvg() },
+        { id: 'idiomas', name: 'Idiomas', boss: 'Freeza', weight: 20, dailyTarget: 1.0, weeklyHP: 4.0, color: '#a855f7', bossSvg: buildFreezaSvg() },
+        { id: 'projetos', name: 'Projetos Pessoais', boss: 'Majin Buu', weight: 15, dailyTarget: 1.0, weeklyHP: 3.0, color: '#f59e0b', bossSvg: buildBuuSvg() }
+      ];
+
+      const TRANSFORMATIONS = [
+        { level: 1,  name: 'Forma Base',                  minXp: 0,      style: 'base',    hair: '#26303d', hairHi: '#475569', iris: '#475569', dot: '#94a3b8', aura: '#94a3b8', aura2: '#cbd5e1', sparks: false },
+        { level: 2,  name: 'Kaioken',                     minXp: 2500,   style: 'kaioken', hair: '#26303d', hairHi: '#f43f5e', iris: '#fb7185', dot: '#f43f5e', aura: '#f43f5e', aura2: '#fca5a5', sparks: false },
+        { level: 3,  name: 'Super Saiyajin',              minXp: 7000,   style: 'ssj',     hair: '#ffe066', hairHi: '#fef9c3', iris: '#10b981', dot: '#facc15', aura: '#eab308', aura2: '#fef08a', sparks: false },
+        { level: 4,  name: 'Super Saiyajin 2',            minXp: 13500,  style: 'ssj2',    hair: '#ffd644', hairHi: '#fef08a', iris: '#00f0ff', dot: '#38bdf8', aura: '#f59e0b', aura2: '#fef08a', sparks: true  },
+        { level: 5,  name: 'Super Saiyajin 3',            minXp: 22000,  style: 'ssj3',    hair: '#ffd644', hairHi: '#fef9c3', iris: '#10b981', dot: '#facc15', aura: '#f59e0b', aura2: '#fde047', sparks: true  },
+        { level: 6,  name: 'Super Saiyajin God',          minXp: 32000,  style: 'god',     hair: '#e11d48', hairHi: '#fda4af', iris: '#fb7185', dot: '#f43f5e', aura: '#e11d48', aura2: '#fda4af', sparks: false },
+        { level: 7,  name: 'Super Saiyajin Blue',         minXp: 43500,  style: 'ssb',     hair: '#38bdf8', hairHi: '#7dd3fc', iris: '#00f0ff', dot: '#38bdf8', aura: '#00f0ff', aura2: '#7dd3fc', sparks: false },
+        { level: 8,  name: 'SSB Kaioken',                 minXp: 56000,  style: 'ssbk',    hair: '#38bdf8', hairHi: '#7dd3fc', iris: '#f43f5e', dot: '#f43f5e', aura: '#00f0ff', aura2: '#f43f5e', sparks: true  },
+        { level: 9,  name: 'Instinto Superior Presságio', minXp: 68500,  style: 'ui',      hair: '#1e293b', hairHi: '#cbd5e1', iris: '#e2e8f0', dot: '#7dd3fc', aura: '#94a3b8', aura2: '#38bdf8', sparks: false },
+        { level: 10, name: 'Instinto Superior Completo',  minXp: 80000,  style: 'mui',     hair: '#c7eeff', hairHi: '#f8fafc', iris: '#38bdf8', dot: '#7dd3fc', aura: '#e0f2fe', aura2: '#7dd3fc', sparks: true  },
+        { level: 11, name: 'Cristiano Ronaldo Prime (CR7)', minXp: 100000, style: 'cr7',   hair: '#2b1b12', hairHi: '#5c3d2e', iris: '#3f2718', dot: '#fef08a', aura: '#f59e0b', aura2: '#fef08a', sparks: true  }
+      ];
+
+      const DEFAULT_ACHIEVEMENTS = [
+        {
+          id: 'ach_dbx_de_pro',
+          title: 'Databricks Certified Data Engineer Professional',
+          category: 'Certificação',
+          icon: 'spark',
+          color: '#00f0ff',
+          unlocked: false,
+          unlockedAt: null,
+          custom: false
+        },
+        {
+          id: 'ach_dbx_genai',
+          title: 'Databricks Certified Generative AI Engineer Associate',
+          category: 'Certificação IA',
+          icon: 'neural',
+          color: '#a855f7',
+          unlocked: false,
+          unlockedAt: null,
+          custom: false
+        },
+        {
+          id: 'ach_ms_dp700',
+          title: 'Microsoft Certified: Fabric Data Engineer Associate (DP-700)',
+          category: 'Certificação',
+          icon: 'layers',
+          color: '#f59e0b',
+          unlocked: false,
+          unlockedAt: null,
+          custom: false
+        },
+        {
+          id: 'ach_70kg',
+          title: '70 kilos',
+          category: 'Físico / Meta',
+          icon: 'dumbbell',
+          color: '#10b981',
+          unlocked: false,
+          unlockedAt: null,
+          custom: false
+        },
+        {
+          id: 'ach_pos_ai_engineer',
+          title: 'Pós-Graduação AI Engineering',
+          category: 'Pós-Graduação',
+          description: 'Concluir a pós-graduação em AI Engineering na Impacta Digital em 2027',
+          icon: 'neural',
+          color: '#38bdf8',
+          unlocked: false,
+          unlockedAt: null,
+          custom: false
+        },
+        {
+          id: 'ach_futebol_alto_nivel',
+          title: 'Voltar a jogar bola em alto nível',
+          category: 'Futebol / Performance',
+          description: 'Retornar ao Fut7 em 2027 com ritmo, fôlego e desempenho de alto nível',
+          icon: 'trophy',
+          color: '#10b981',
+          unlocked: false,
+          unlockedAt: null,
+          custom: false
+        }
+      ];
+
+      function getAchievementIconSvg(icon) {
+        if (icon === 'neural') {
+          return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+            '<circle cx="12" cy="5" r="2.2"/><circle cx="5" cy="18" r="2.2"/><circle cx="19" cy="18" r="2.2"/>' +
+            '<path d="M12 7.2V12m0 0L6.8 16.2M12 12l5.2 4.2"/>' +
+            '<circle cx="12" cy="12" r="2" fill="currentColor" opacity="0.35"/>' +
+          '</svg>';
+        }
+        if (icon === 'layers') {
+          return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+            '<polygon points="12 3 2 8 12 13 22 8 12 3"/>' +
+            '<polyline points="2 12.5 12 17.5 22 12.5"/>' +
+            '<polyline points="2 17 12 22 22 17"/>' +
+          '</svg>';
+        }
+        if (icon === 'dumbbell') {
+          return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+            '<path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/>' +
+          '</svg>';
+        }
+        if (icon === 'trophy') {
+          return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+            '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4Z"/>' +
+            '<path d="M7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3"/>' +
+          '</svg>';
+        }
+        return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+          '<path d="M12 2l2.4 6.6L21 11l-6.6 2.4L12 20l-2.4-6.6L3 11l6.6-2.4L12 2z"/>' +
+        '</svg>';
+      }
+
+      function getTodayId() {
+        const map = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sab'];
+        return map[new Date().getDay()] || 'seg';
+      }
+
+      function getMondayIso() {
+        const d = new Date();
+        const day = d.getDay();
+        const diff = d.getDate() - day + (day === 0 ? -6 : 1);
+        const mon = new Date(d.getFullYear(), d.getMonth(), diff);
+        return mon.toISOString().slice(0, 10);
+      }
+
+      function createEmptyDays() {
+        const out = {};
+        DAYS.forEach((d) => {
+          out[d.id] = {
+            treino: { hours: 0, na: false },
+            estudos: { hours: 0, na: false },
+            idiomas: { hours: 0, na: false },
+            projetos: { hours: 0, na: false }
+          };
+        });
+        return out;
+      }
+
+      function createEmptyTimers() {
+        return {
+          treino: { elapsedMs: 0, startedAt: null, running: false },
+          estudos: { elapsedMs: 0, startedAt: null, running: false },
+          idiomas: { elapsedMs: 0, startedAt: null, running: false },
+          projetos: { elapsedMs: 0, startedAt: null, running: false }
+        };
+      }
+
+      function createDefaultState() {
+        return {
+          activeTab: 'hoje',
+          selectedDay: getTodayId(),
+          logsOpen: true,
+          pillars: DEFAULT_PILLARS.map((p) => Object.assign({}, p)),
+          days: createEmptyDays(),
+          logs: [],
+          archivedHours: { treino: 0, estudos: 0, idiomas: 0, projetos: 0 },
+          archivedBossWins: 0,
+          completedWeeks: 0,
+          totalPenaltyXp: 0,
+          weeklyHistory: [],
+          csTickets: 0,
+          redemptions: [],
+          achievements: DEFAULT_ACHIEVEMENTS.map((a) => Object.assign({}, a)),
+          previewLevel: null,
+          timers: createEmptyTimers()
+        };
+      }
+
+      function loadState() {
+        const def = createDefaultState();
+        try {
+          const raw = window.localStorage.getItem(STORAGE_KEY);
+          if (!raw) return def;
+          const p = JSON.parse(raw);
+          const mergedPillars = def.pillars.map((dp) => {
+            const saved = Array.isArray(p.pillars) ? p.pillars.find((x) => x.id === dp.id) : null;
+            if (!saved) return dp;
+            return Object.assign({}, dp, {
+              dailyTarget: Number(saved.dailyTarget) > 0 ? Number(saved.dailyTarget) : dp.dailyTarget,
+              weeklyHP: Number(saved.weeklyHP) > 0 ? Number(saved.weeklyHP) : dp.weeklyHP,
+              weight: Number(saved.weight) > 0 ? Number(saved.weight) : dp.weight
+            });
+          });
+          return Object.assign({}, def, p, {
+            pillars: mergedPillars,
+            days: Object.assign({}, def.days, p.days || {}),
+            archivedHours: Object.assign({}, def.archivedHours, p.archivedHours || {}),
+            timers: Object.assign({}, def.timers, p.timers || {}),
+            logs: Array.isArray(p.logs) ? p.logs : [],
+            weeklyHistory: Array.isArray(p.weeklyHistory) ? p.weeklyHistory : [],
+            csTickets: Math.max(0, Number(p.csTickets) || 0),
+            redemptions: Array.isArray(p.redemptions) ? p.redemptions : [],
+            achievements: (() => {
+              const savedAch = Array.isArray(p.achievements) ? p.achievements : [];
+              const merged = DEFAULT_ACHIEVEMENTS.map((defAch) => {
+                const existing = savedAch.find((a) => a.id === defAch.id);
+                return existing ? Object.assign({}, defAch, existing) : Object.assign({}, defAch);
+              });
+              const customOnly = savedAch.filter((a) => !DEFAULT_ACHIEVEMENTS.some((d) => d.id === a.id));
+              return merged.concat(customOnly);
+            })()
+          });
+        } catch (err) {
+          return def;
+        }
+      }
+
+      let state = loadState();
+      let toastTimer = null;
+      let pendingLog = null;
+
+      function saveState() {
+        try {
+          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (err) {
+          /* ignore storage quota errors */
+        }
+      }
+
+      async function sbFetch(path, method, body) {
+        if (!hasSupabase) return null;
+        try {
+          const res = await fetch(SUPABASE_URL.replace(/\/$/, '') + '/rest/v1/' + path, {
+            method: method || 'GET',
+            headers: {
+              'Content-Type': 'application/json',
+              'apikey': SUPABASE_ANON_KEY,
+              'Authorization': 'Bearer ' + SUPABASE_ANON_KEY,
+              'Prefer': 'return=representation'
+            },
+            body: body ? JSON.stringify(body) : undefined
+          });
+          if (!res.ok) return null;
+          updateSyncBadge('SUPABASE SYNC', true);
+          return await res.json();
+        } catch (err) {
+          updateSyncBadge('LOCAL STORAGE', false);
+          return null;
+        }
+      }
+
+      function updateSyncBadge(text, online) {
+        const pill = document.getElementById('syncPill');
+        const label = document.getElementById('syncLabel');
+        if (!pill || !label) return;
+        label.textContent = text;
+        pill.classList.toggle('online', Boolean(online));
+      }
+      updateSyncBadge(hasSupabase ? 'SUPABASE SYNC' : 'LOCAL STORAGE', hasSupabase);
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        if (!el) return;
+        el.textContent = msg;
+        el.classList.remove('hidden');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => { el.classList.add('hidden'); }, 2400);
+      }
+
+      function showWeekBanner(msg, isOk) {
+        const b = document.getElementById('weekBanner');
+        const t = document.getElementById('weekBannerText');
+        if (!b || !t) return;
+        t.textContent = msg;
+        b.classList.toggle('ok', Boolean(isOk));
+        b.classList.remove('hidden');
+      }
+
+      function getTimerElapsedMs(pid) {
+        const t = state.timers[pid];
+        if (!t) return 0;
+        const base = Number(t.elapsedMs) || 0;
+        if (t.running && t.startedAt) return base + Math.max(0, Date.now() - Number(t.startedAt));
+        return base;
+      }
+
+      function formatDuration(ms) {
+        const totalSec = Math.floor(Math.max(0, ms) / 1000);
+        const h = Math.floor(totalSec / 3600);
+        const m = Math.floor((totalSec % 3600) / 60);
+        const s = totalSec % 60;
+        return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+      }
+
+      function getDayScore(dayId) {
+        const dData = state.days[dayId];
+        if (!dData) return { score: 0, hasInput: false };
+        let earned = 0;
+        let possible = 0;
+        let hasInput = false;
+        state.pillars.forEach((p) => {
+          const entry = dData[p.id];
+          if (!entry || entry.na) return;
+          const w = Number(p.weight) || 0;
+          const g = Math.max(0.1, Number(p.dailyTarget) || 1);
+          possible += w;
+          const hrs = Number(entry.hours) || 0;
+          if (hrs > 0) {
+            hasInput = true;
+            earned += Math.min(1, hrs / g) * w;
+          }
+        });
+        const score = possible > 0 ? (earned / possible) * 10 : 0;
+        return { score: Number(score.toFixed(1)), hasInput: hasInput };
+      }
+
+      function getStats() {
+        const weekHours = { treino: 0, estudos: 0, idiomas: 0, projetos: 0 };
+        const weekdays = DAYS.filter((d) => !d.isWeekend);
+        let totalWeekHours = 0;
+
+        DAYS.forEach((d) => {
+          const dData = state.days[d.id];
+          if (!dData) return;
+          state.pillars.forEach((p) => {
+            const entry = dData[p.id];
+            if (!entry || entry.na) return;
+            const h = Number(entry.hours) || 0;
+            weekHours[p.id] += h;
+            totalWeekHours += h;
+          });
+        });
+
+        let totalHours = 0;
+        state.pillars.forEach((p) => {
+          totalHours += (Number(state.archivedHours[p.id]) || 0) + (weekHours[p.id] || 0);
+        });
+
+        const rawXp = Math.round(totalHours * XP_PER_HOUR);
+        const weekXpEarned = Math.round(totalWeekHours * XP_PER_HOUR);
+        const totalXp = Math.max(0, rawXp - (Number(state.totalPenaltyXp) || 0));
+
+        let currentT = TRANSFORMATIONS[0];
+        TRANSFORMATIONS.forEach((t) => { if (totalXp >= t.minXp) currentT = t; });
+        const nextT = TRANSFORMATIONS.find((t) => t.level === currentT.level + 1) || null;
+        const formPct = nextT
+          ? Math.max(0, Math.min(100, ((totalXp - currentT.minXp) / Math.max(1, nextT.minXp - currentT.minXp)) * 100))
+          : 100;
+
+        let streak = 0;
+        let scoreSum = 0;
+        let scoreCount = 0;
+        const dailyScores = [];
+        weekdays.forEach((d) => {
+          const m = getDayScore(d.id);
+          dailyScores.push({ id: d.id, short: d.short, score: m.score, hasInput: m.hasInput });
+          if (m.hasInput) { scoreSum += m.score; scoreCount += 1; }
+          if (m.hasInput && m.score >= 7.0) streak += 1;
+          else if (m.hasInput && m.score < 7.0) streak = 0;
+        });
+
+        const avgScore = scoreCount > 0 ? scoreSum / scoreCount : 0;
+        let weekBossWins = 0;
+        state.pillars.forEach((p) => {
+          if ((weekHours[p.id] || 0) >= Math.max(0.5, Number(p.weeklyHP) || 1)) weekBossWins += 1;
+        });
+
+        return { weekHours, totalWeekHours, totalHours, weekXpEarned, totalXp, currentT, nextT, formPct, streak, dailyScores, avgScore, weekBossWins };
+      }
+
+      /* ======================== RENDER FUNCTIONS ======================== */
+      function renderTabs() {
+        document.querySelectorAll('.nav-tab').forEach((btn) => {
+          btn.classList.toggle('active', btn.getAttribute('data-tab') === state.activeTab);
+        });
+        document.getElementById('tab-hoje').classList.toggle('hidden', state.activeTab !== 'hoje');
+        document.getElementById('tab-bosses').classList.toggle('hidden', state.activeTab !== 'bosses');
+        document.getElementById('tab-sagas').classList.toggle('hidden', state.activeTab !== 'sagas');
+        document.getElementById('tab-graficos').classList.toggle('hidden', state.activeTab !== 'graficos');
+        document.getElementById('tab-conquistas').classList.toggle('hidden', state.activeTab !== 'conquistas');
+      }
+
+      function renderHoje(stats) {
+        if (state.previewLevel) {
+          const candidate = TRANSFORMATIONS.find((x) => x.level === state.previewLevel);
+          if (!candidate || stats.totalXp < candidate.minXp) {
+            state.previewLevel = null;
+            saveState();
+          }
+        }
+
+        const activeT = state.previewLevel
+          ? (TRANSFORMATIONS.find((x) => x.level === state.previewLevel) || stats.currentT)
+          : stats.currentT;
+
+        document.getElementById('gokuSvg').innerHTML = buildGokuSvg(activeT);
+        const avatarBox = document.getElementById('avatarBox');
+        avatarBox.style.borderColor = activeT.aura;
+        avatarBox.style.boxShadow = '0 0 24px ' + activeT.aura + '66';
+
+        document.getElementById('heroLevelTag').textContent = 'LVL ' + activeT.level;
+        document.getElementById('heroLevelTag').style.borderColor = activeT.aura;
+        document.getElementById('heroFormName').textContent = activeT.name;
+        document.getElementById('heroFormName').style.color = activeT.aura;
+        const previewBadge = document.getElementById('previewBadge');
+        previewBadge.textContent = 'EQUIPADO';
+        previewBadge.classList.toggle('hidden', !state.previewLevel);
+        document.getElementById('streakText').textContent = String(stats.streak);
+        document.getElementById('heroTotalXp').textContent = stats.totalXp + ' / 100000 XP';
+        document.getElementById('heroTotalHours').textContent = stats.totalHours.toFixed(1) + 'h / 1000h';
+
+        if (stats.nextT) {
+          document.getElementById('heroNextHint').textContent = 'Próx. forma: ' + stats.nextT.name;
+          document.getElementById('heroXpLabel').textContent = stats.totalXp + ' / ' + stats.nextT.minXp + ' XP';
+        } else {
+          document.getElementById('heroNextHint').textContent = 'Forma máxima alcançada!';
+          document.getElementById('heroXpLabel').textContent = stats.totalXp + ' XP (MÁX)';
+        }
+        document.getElementById('heroXpBar').style.width = stats.formPct + '%';
+
+        const dayObj = DAYS.find((d) => d.id === state.selectedDay) || DAYS[0];
+        const ring = document.getElementById('scoreRingCircle');
+        const ringVal = document.getElementById('scoreRingVal');
+        const ringSub = document.getElementById('scoreRingSub');
+
+        if (dayObj.isWeekend) {
+          const m = getDayScore(dayObj.id);
+          ring.style.strokeDashoffset = m.hasInput ? String(RING_CIRCUMFERENCE * (1 - m.score / 10)) : '0';
+          ring.style.stroke = '#f59e0b';
+          ringVal.textContent = m.hasInput ? m.score.toFixed(1) : 'OPC';
+          ringVal.style.color = '#f59e0b';
+          ringSub.textContent = 'XP LIVRE';
+        } else {
+          const m = getDayScore(dayObj.id);
+          ring.style.strokeDashoffset = String(RING_CIRCUMFERENCE * (1 - m.score / 10));
+          ring.style.stroke = m.score >= 8 ? '#10b981' : (m.score >= 6 ? '#00f0ff' : '#f43f5e');
+          ringVal.textContent = m.score.toFixed(1);
+          ringVal.style.color = '#ffffff';
+          ringSub.textContent = dayObj.short;
+        }
+
+        const sel = document.getElementById('daySelector');
+        sel.innerHTML = DAYS.map((d) => {
+          const cls = 'day-btn' + (d.isWeekend ? ' weekend' : '') + (d.id === state.selectedDay ? ' active' : '');
+          return '<button type="button" class="' + cls + '" data-day="' + d.id + '">' + d.short + (d.isWeekend ? '<span class="day-sub">OPCIONAL</span>' : '') + '</button>';
+        }).join('');
+        sel.querySelectorAll('[data-day]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.selectedDay = btn.getAttribute('data-day');
+            saveState();
+            renderAll();
+          });
+        });
+
+        const container = document.getElementById('pillarsContainer');
+        if (!state.days[dayObj.id]) {
+          state.days[dayObj.id] = {
+            treino: { hours: 0, na: false },
+            estudos: { hours: 0, na: false },
+            idiomas: { hours: 0, na: false },
+            projetos: { hours: 0, na: false }
+          };
+        }
+        const dData = state.days[dayObj.id];
+        const weekendBannerHtml = dayObj.isWeekend
+          ? (
+              '<div class="card" style="padding:12px 16px;border-color:rgba(245,158,11,0.45);background:rgba(245,158,11,0.08);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">' +
+                '<div style="font-family:var(--font-mono);font-size:12px;font-weight:800;color:var(--amber);">✨ ' + dayObj.full + ' — Opcional (XP liberado)</div>' +
+                '<span class="boss-meta">Fora da média obrigatória de Seg–Sex e da penalidade de -25% XP.</span>' +
+              '</div>'
+            )
+          : '';
+
+        container.innerHTML = weekendBannerHtml + state.pillars.map((p) => {
+          const entry = dData[p.id] || { hours: 0, na: false };
+          const hrs = Number(entry.hours) || 0;
+          const target = Math.max(0.1, Number(p.dailyTarget) || 1);
+          const pct = entry.na ? 0 : Math.min(100, Math.round((hrs / target) * 100));
+          const tState = state.timers[p.id] || { elapsedMs: 0, startedAt: null, running: false };
+          const elapsedMs = getTimerElapsedMs(p.id);
+          const canSave = elapsedMs >= 1000 && !entry.na;
+
+          return (
+            '<div class="card pillar-card' + (entry.na ? ' is-na' : '') + '" style="border-color:' + (entry.na ? '#1e293b' : p.color + '55') + ';">' +
+              '<div class="pillar-top">' +
+                '<div>' +
+                  '<div class="pillar-title-row">' +
+                    '<span class="pillar-name">' + p.name + '</span>' +
+                    '<span class="boss-tag" style="color:' + p.color + ';">Boss: ' + p.boss + '</span>' +
+                  '</div>' +
+                  '<p class="pillar-sub">' + (entry.na ? 'N/A hoje (peso redistribuído)' : 'Hoje: <strong style="color:#fff;">' + hrs.toFixed(2).replace(/\.00$/, '.0') + 'h</strong> / ' + target.toFixed(1) + 'h (' + pct + '%)') + '</p>' +
+                '</div>' +
+                '<div class="pillar-controls">' +
+                  '<div class="timer-box' + (tState.running ? ' running' : '') + '">' +
+                    '<span class="timer-display" data-timer-display="' + p.id + '">' + formatDuration(elapsedMs) + '</span>' +
+                    '<button type="button" class="btn btn-sm ' + (tState.running ? 'btn-amber' : 'btn-cyan') + '" data-timer-toggle="' + p.id + '"' + (entry.na ? ' disabled' : '') + '>' + (tState.running ? 'Pausar' : 'Iniciar') + '</button>' +
+                    '<button type="button" class="btn btn-sm btn-emerald" data-timer-save="' + p.id + '"' + (canSave ? '' : ' disabled') + '>Salvar</button>' +
+                    '<button type="button" class="btn btn-sm btn-rose" data-timer-reset="' + p.id + '"' + ((elapsedMs === 0 && !tState.running) ? ' disabled' : '') + ' title="Zerar">↺</button>' +
+                  '</div>' +
+                  '<button type="button" class="btn btn-sm btn-cyan" data-add="' + p.id + '" data-val="0.5"' + (entry.na ? ' disabled' : '') + '>+0.5h</button>' +
+                  '<button type="button" class="btn btn-sm btn-emerald" data-add="' + p.id + '" data-val="1"' + (entry.na ? ' disabled' : '') + '>+1h</button>' +
+                  '<button type="button" class="btn btn-sm' + (entry.na ? ' btn-amber' : '') + '" data-na="' + p.id + '">N/A</button>' +
+                  '<button type="button" class="btn btn-sm btn-purple" data-manual-log="' + p.id + '"' + (entry.na ? ' disabled' : '') + '>+ Log</button>' +
+                '</div>' +
+              '</div>' +
+              '<div class="bar-track"><div class="bar-fill" style="width:' + pct + '%;background:' + p.color + ';"></div></div>' +
+            '</div>'
+          );
+        }).join('');
+
+        container.querySelectorAll('[data-timer-toggle]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const pid = btn.getAttribute('data-timer-toggle');
+            const t = state.timers[pid];
+            if (t.running) { t.elapsedMs = getTimerElapsedMs(pid); t.startedAt = null; t.running = false; }
+            else { t.startedAt = Date.now(); t.running = true; }
+            saveState(); renderAll();
+          });
+        });
+        container.querySelectorAll('[data-timer-reset]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const pid = btn.getAttribute('data-timer-reset');
+            state.timers[pid] = { elapsedMs: 0, startedAt: null, running: false };
+            saveState(); renderAll(); showToast('Timer zerado.');
+          });
+        });
+        container.querySelectorAll('[data-timer-save]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const pid = btn.getAttribute('data-timer-save');
+            const ms = getTimerElapsedMs(pid);
+            if (ms < 1000) return;
+            openLogModal(pid, dayObj.id, 'timer', Math.max(0.01, ms / 3600000));
+          });
+        });
+        container.querySelectorAll('[data-add]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const pid = btn.getAttribute('data-add');
+            const val = parseFloat(btn.getAttribute('data-val'));
+            state.days[dayObj.id][pid].hours = Number(((Number(state.days[dayObj.id][pid].hours) || 0) + val).toFixed(4));
+            saveState(); renderAll();
+          });
+        });
+        container.querySelectorAll('[data-na]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const pid = btn.getAttribute('data-na');
+            const nextNa = !state.days[dayObj.id][pid].na;
+            state.days[dayObj.id][pid].na = nextNa;
+            if (nextNa) state.days[dayObj.id][pid].hours = 0;
+            saveState(); renderAll();
+          });
+        });
+        container.querySelectorAll('[data-manual-log]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const pid = btn.getAttribute('data-manual-log');
+            const pObj = state.pillars.find((x) => x.id === pid);
+            openLogModal(pid, dayObj.id, 'manual', pObj ? pObj.dailyTarget : 1.0);
+          });
+        });
+
+        const logsCard = document.getElementById('logsCard');
+        logsCard.classList.remove('hidden');
+        const dayLogs = state.logs.filter((l) => l.day === dayObj.id);
+        document.getElementById('logsCount').textContent = String(dayLogs.length);
+        document.getElementById('logsChevron').textContent = state.logsOpen ? '▼' : '▶';
+        const list = document.getElementById('logsList');
+        list.classList.toggle('hidden', !state.logsOpen);
+
+        if (dayLogs.length === 0) {
+          list.innerHTML = '<div class="log-empty">Nenhum log salvo em ' + dayObj.full + '.</div>';
+        } else {
+          list.innerHTML = dayLogs.map((log) => {
+            const pObj = state.pillars.find((x) => x.id === log.pillar) || { name: log.pillar, color: '#00f0ff' };
+            const dt = new Date(log.timestamp);
+            const hh = String(dt.getHours()).padStart(2, '0');
+            const mm = String(dt.getMinutes()).padStart(2, '0');
+            const comment = log.comment ? ' — ' + escapeHtml(log.comment) : '';
+            return (
+              '<div class="log-item">' +
+                '<div>' +
+                  '<div class="log-main"><strong style="color:' + pObj.color + ';">' + pObj.name + '</strong> • ' + Number(log.hours).toFixed(2).replace(/\.00$/, '.0') + 'h' + comment + '</div>' +
+                  '<div class="log-time">' + hh + ':' + mm + '</div>' +
+                '</div>' +
+                '<button type="button" class="btn btn-rose btn-sm" data-del-log="' + log.id + '">Excluir</button>' +
+              '</div>'
+            );
+          }).join('');
+
+          list.querySelectorAll('[data-del-log]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const id = btn.getAttribute('data-del-log');
+              const idx = state.logs.findIndex((x) => x.id === id);
+              if (idx === -1) return;
+              const target = state.logs[idx];
+              if (state.days[target.day] && state.days[target.day][target.pillar]) {
+                const cur = Number(state.days[target.day][target.pillar].hours) || 0;
+                state.days[target.day][target.pillar].hours = Math.max(0, Number((cur - Number(target.hours)).toFixed(4)));
+              }
+              state.logs.splice(idx, 1);
+              saveState(); renderAll(); showToast('Log removido.');
+            });
+          });
+        }
+      }
+
+      function renderBosses(stats) {
+        const monday = getMondayIso();
+        const tickets = Math.max(0, Number(state.csTickets) || 0);
+        const claimedThisWeek = state.redemptions.some((r) => r.semanaInicio === monday && r.acao === 'resgate');
+        const avgOk = stats.avgScore >= 7.5;
+        const bossOk = stats.weekBossWins >= 3;
+        const isOverkill = avgOk && stats.weekBossWins === 4;
+        const isPenaltyRisk = stats.avgScore > 0 && stats.avgScore < 6.0;
+        const canRedeem = !claimedThisWeek && avgOk && bossOk;
+
+        const rCard = document.getElementById('rewardCard');
+        const rCount = document.getElementById('rewardCountBadge');
+        const ruleAvg = document.getElementById('ruleAvgChip');
+        const ruleBoss = document.getElementById('ruleBossChip');
+        const ruleOverkill = document.getElementById('ruleOverkillChip');
+        const rDesc = document.getElementById('rewardDesc');
+        const rHint = document.getElementById('rewardHint');
+        const redeemBtn = document.getElementById('redeemCsBtn');
+        const useBtn = document.getElementById('useCsBtn');
+        const zeroBtn = document.getElementById('zeroCsBtn');
+
+        rCard.classList.toggle('is-empty', tickets === 0);
+        rCard.classList.toggle('has-tickets', tickets >= 1);
+        rCard.classList.toggle('overkill', tickets >= 1 && isOverkill);
+
+        rCount.textContent = tickets === 1 ? '1x DISPONÍVEL' : (tickets === 0 ? '0x DISPONÍVEL' : tickets + 'x DISPONÍVEIS');
+
+        ruleAvg.textContent = (avgOk ? '✓ ' : '• ') + 'Média ≥ 7.5 (' + stats.avgScore.toFixed(1) + ')';
+        ruleAvg.className = 'rule-chip' + (avgOk ? ' met' : (isPenaltyRisk ? ' warn' : ''));
+
+        ruleBoss.textContent = (bossOk ? '✓ ' : '• ') + 'Bosses ≥ 3/4 (' + stats.weekBossWins + '/4)';
+        ruleBoss.className = 'rule-chip' + (bossOk ? ' met' : '');
+
+        ruleOverkill.textContent = (isOverkill ? '★ ' : '• ') + 'Overkill 4/4 (' + stats.weekBossWins + '/4)';
+        ruleOverkill.className = 'rule-chip' + (isOverkill ? ' met' : '');
+
+        if (canRedeem) {
+          rDesc.textContent = isOverkill
+            ? 'Meta batida com 4/4 Bosses! Você liberou +1 Noite de CS (Overkill).'
+            : 'Meta batida (' + stats.avgScore.toFixed(1) + '/10 e ' + stats.weekBossWins + '/4 Bosses)! Resgate +1 Noite de CS.';
+        } else if (claimedThisWeek) {
+          rDesc.textContent = 'O ticket desta semana já foi resgatado para o seu inventário.';
+        } else if (isPenaltyRisk) {
+          rDesc.textContent = 'Bloqueada: risco de penalidade -25% XP (média semanal abaixo de 6.0).';
+        } else {
+          rDesc.textContent = 'Resgate +1 ticket ao atingir Média Seg–Sex ≥ 7.5 e pelo menos 3/4 Bosses derrotados.';
+        }
+
+        rHint.textContent = tickets >= 1
+          ? 'Você tem ' + tickets + 'x Noite de CS pronta para aproveitar. Use ou zere após jogar.'
+          : 'Sem tickets — o card fica colorido assim que você tiver >= 1.';
+
+        redeemBtn.disabled = !canRedeem;
+        redeemBtn.textContent = canRedeem ? (isOverkill ? 'Resgatar (+1 Overkill)' : 'Resgatar (+1)') : (claimedThisWeek ? 'Já Resgatado' : 'Resgatar (+1)');
+        useBtn.disabled = tickets === 0;
+        zeroBtn.disabled = tickets === 0;
+
+        const hw = document.getElementById('rewardHistoryWrap');
+        const hl = document.getElementById('rewardHistoryList');
+        if (state.redemptions.length === 0) {
+          hw.classList.add('hidden');
+        } else {
+          hw.classList.remove('hidden');
+          hl.innerHTML = state.redemptions.slice(0, 6).map((r) => {
+            const label = r.acao === 'uso' ? 'USOU -1' : (r.acao === 'zerar' ? 'ZEROU' : 'RESGATE +1');
+            const color = r.acao === 'uso' ? 'var(--cyan)' : (r.acao === 'zerar' ? 'var(--rose)' : (r.tier === 'overkill' ? 'var(--amber)' : 'var(--emerald)'));
+            return (
+              '<div class="reward-history-item">' +
+                '<span>Noite de CS <strong style="color:' + color + ';">[' + label + ']</strong></span>' +
+                '<span style="color:var(--text-muted);">' + r.semanaInicio + ' • ' + Number(r.mediaSemanal).toFixed(1) + '/10 • ' + r.bossesDerrotados + '/4</span>' +
+              '</div>'
+            );
+          }).join('');
+        }
+
+        document.getElementById('bossSummaryBadge').textContent = stats.weekBossWins + '/4 DERROTADOS';
+        document.getElementById('bossesGrid').innerHTML = state.pillars.map((p) => {
+          const hp = Math.max(0.5, Number(p.weeklyHP) || 1);
+          const dmg = stats.weekHours[p.id] || 0;
+          const rem = Math.max(0, hp - dmg);
+          const pct = Math.max(0, Math.min(100, (rem / hp) * 100));
+          const defeated = dmg >= hp;
+          return (
+            '<div class="card boss-card' + (defeated ? ' defeated' : '') + '">' +
+              '<div class="boss-head">' +
+                '<div class="boss-id">' +
+                  '<div class="boss-avatar-wrap" style="border-color:' + (defeated ? '#10b981' : p.color + '66') + ';">' + p.bossSvg + '</div>' +
+                  '<div><div class="boss-name">' + p.boss + '</div><div class="boss-meta">' + p.name + '</div></div>' +
+                '</div>' +
+                (defeated
+                  ? '<span class="status-badge emerald">DERROTADO!<br>+BÔNUS</span>'
+                  : '<span class="status-badge">' + rem.toFixed(1) + 'h rest.</span>') +
+              '</div>' +
+              '<div class="bar-track" style="height:10px;"><div class="bar-fill" style="width:' + pct + '%;background:' + (defeated ? '#10b981' : p.color) + ';"></div></div>' +
+              '<div class="boss-foot"><span>Dano: <strong style="color:#fff;">' + dmg.toFixed(1) + 'h</strong></span><span>Meta: ' + hp.toFixed(1) + 'h</span></div>' +
+            '</div>'
+          );
+        }).join('');
+      }
+
+      function renderSagas(stats) {
+        const autoBtn = document.getElementById('autoFormBtn');
+        if (autoBtn) autoBtn.textContent = 'Auto (Maior Nível)';
+
+        const grid = document.getElementById('sagasGrid');
+        grid.innerHTML = TRANSFORMATIONS.map((t) => {
+          const unlocked = stats.totalXp >= t.minXp;
+          const missingXp = Math.max(0, t.minXp - stats.totalXp);
+          const isEquipped = unlocked && (state.previewLevel === t.level || (!state.previewLevel && stats.currentT.level === t.level));
+          const minH = Math.round(t.minXp / XP_PER_HOUR);
+          const btnHtml = unlocked
+            ? '<button type="button" class="btn btn-sm ' + (isEquipped ? 'btn-cyan' : 'btn-emerald') + '" data-equip="' + t.level + '"' + (isEquipped ? ' disabled' : '') + '>' + (isEquipped ? 'Em Uso' : 'Equipar / Usar') + '</button>'
+            : '<button type="button" class="btn btn-sm" disabled title="XP insuficiente">🔒 Faltam ' + missingXp + ' XP</button>';
+
+          return (
+            '<div class="card saga-card" style="border-color:' + (isEquipped ? t.aura : (unlocked ? 'rgba(16,185,129,0.45)' : 'var(--border)')) + ';opacity:' + (unlocked ? '1' : '0.68') + ';">' +
+              '<div class="saga-left">' +
+                '<div class="saga-avatar" style="border-color:' + t.aura + '88;' + (unlocked ? '' : 'filter:grayscale(1);') + '">' + buildGokuSvg(t) + '</div>' +
+                '<div>' +
+                  '<div><span class="saga-lvl" style="color:' + t.aura + ';border-color:' + t.aura + ';">' + t.level + '</span><span class="saga-name">' + t.name + '</span></div>' +
+                  '<div class="saga-req">' + minH + 'h • ' + t.minXp + ' XP • ' + (unlocked ? '<span style="color:var(--emerald);">Desbloqueado</span>' : '<span style="color:var(--text-dim);">Bloqueado</span>') + '</div>' +
+                '</div>' +
+              '</div>' +
+              btnHtml +
+            '</div>'
+          );
+        }).join('');
+
+        grid.querySelectorAll('[data-equip]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const lvl = Number(btn.getAttribute('data-equip'));
+            const target = TRANSFORMATIONS.find((x) => x.level === lvl);
+            const curStats = getStats();
+            if (!target || curStats.totalXp < target.minXp) {
+              showToast('XP insuficiente para equipar esta forma.');
+              return;
+            }
+            state.previewLevel = lvl;
+            state.activeTab = 'hoje';
+            saveState(); renderAll();
+            showToast(target.name + ' equipado!');
+          });
+        });
+      }
+
+      function renderCharts(stats) {
+        document.getElementById('kpiAvgScore').textContent = stats.avgScore.toFixed(1);
+        document.getElementById('kpiWeekHours').textContent = stats.totalWeekHours.toFixed(1) + 'h';
+        document.getElementById('kpiBossWins').textContent = stats.weekBossWins + '/4';
+        document.getElementById('kpiPenaltyXp').textContent = '-' + (state.totalPenaltyXp || 0) + ' XP';
+        document.getElementById('weeksClosedBadge').textContent = state.completedWeeks + ' semanas fechadas';
+
+        let maxVal = 1;
+        state.pillars.forEach((p) => { maxVal = Math.max(maxVal, stats.weekHours[p.id] || 0, Number(p.weeklyHP) || 1); });
+        maxVal = Math.ceil(maxVal + 0.5);
+
+        const W1 = 680, H1 = 220, pL = 42, pR = 16, pT = 22, pB = 46;
+        const plotW1 = W1 - pL - pR, plotH1 = H1 - pT - pB;
+        let g1 = '';
+        for (let i = 0; i <= 4; i++) {
+          const val = (maxVal / 4) * i;
+          const y = pT + plotH1 - (val / maxVal) * plotH1;
+          g1 += '<line x1="' + pL + '" y1="' + y.toFixed(1) + '" x2="' + (W1 - pR) + '" y2="' + y.toFixed(1) + '" stroke="#1e293b" stroke-dasharray="4 4"/>' +
+                '<text x="' + (pL - 6) + '" y="' + (y + 4).toFixed(1) + '" fill="#64748b" font-size="10" font-family="monospace" text-anchor="end">' + val.toFixed(1) + 'h</text>';
+        }
+        const groupW = plotW1 / state.pillars.length;
+        state.pillars.forEach((p, idx) => {
+          const done = stats.weekHours[p.id] || 0;
+          const hp = Math.max(0.5, Number(p.weeklyHP) || 1);
+          const cx = pL + groupW * idx + groupW / 2;
+          const bw = 32, gap = 8;
+          const h1 = Math.max(2, (done / maxVal) * plotH1);
+          const h2 = Math.max(2, (hp / maxVal) * plotH1);
+          g1 += '<rect x="' + (cx - bw - gap / 2).toFixed(1) + '" y="' + (pT + plotH1 - h1).toFixed(1) + '" width="' + bw + '" height="' + h1.toFixed(1) + '" rx="5" fill="' + p.color + '"/>' +
+                '<text x="' + (cx - bw / 2 - gap / 2).toFixed(1) + '" y="' + (pT + plotH1 - h1 - 5).toFixed(1) + '" fill="' + p.color + '" font-size="10" font-family="monospace" text-anchor="middle">' + done.toFixed(1) + 'h</text>' +
+                '<rect x="' + (cx + gap / 2).toFixed(1) + '" y="' + (pT + plotH1 - h2).toFixed(1) + '" width="' + bw + '" height="' + h2.toFixed(1) + '" rx="5" fill="#475569"/>' +
+                '<text x="' + (cx + bw / 2 + gap / 2).toFixed(1) + '" y="' + (pT + plotH1 - h2 - 5).toFixed(1) + '" fill="#94a3b8" font-size="10" font-family="monospace" text-anchor="middle">' + hp.toFixed(1) + 'h</text>' +
+                '<text x="' + cx.toFixed(1) + '" y="' + (H1 - 12) + '" fill="#e5e7eb" font-size="10" font-family="monospace" text-anchor="middle">' + p.boss + '</text>';
+        });
+        document.getElementById('chartHoursWrap').innerHTML = '<svg viewBox="0 0 ' + W1 + ' ' + H1 + '" xmlns="http://www.w3.org/2000/svg">' + g1 + '</svg>';
+
+        const W2 = 680, H2 = 210, pB2 = 34, plotH2 = H2 - pT - pB2;
+        let g2 = '';
+        for (let s = 0; s <= 10; s += 2) {
+          const y = pT + plotH2 - (s / 10) * plotH2;
+          g2 += '<line x1="' + pL + '" y1="' + y.toFixed(1) + '" x2="' + (W2 - pR) + '" y2="' + y.toFixed(1) + '" stroke="#1e293b" stroke-dasharray="4 4"/>' +
+                '<text x="' + (pL - 6) + '" y="' + (y + 4).toFixed(1) + '" fill="#64748b" font-size="10" font-family="monospace" text-anchor="end">' + s + '</text>';
+        }
+        const y6 = pT + plotH2 - (6 / 10) * plotH2;
+        const y8 = pT + plotH2 - (8 / 10) * plotH2;
+        g2 += '<line x1="' + pL + '" y1="' + y6.toFixed(1) + '" x2="' + (W2 - pR) + '" y2="' + y6.toFixed(1) + '" stroke="#f43f5e" stroke-width="1.8" stroke-dasharray="5 5"/>' +
+              '<text x="' + (W2 - pR - 2) + '" y="' + (y6 - 4).toFixed(1) + '" fill="#f43f5e" font-size="9" font-family="monospace" text-anchor="end">6.0 PENALIDADE</text>' +
+              '<line x1="' + pL + '" y1="' + y8.toFixed(1) + '" x2="' + (W2 - pR) + '" y2="' + y8.toFixed(1) + '" stroke="#10b981" stroke-width="1.8" stroke-dasharray="5 5"/>' +
+              '<text x="' + (W2 - pR - 2) + '" y="' + (y8 - 4).toFixed(1) + '" fill="#10b981" font-size="9" font-family="monospace" text-anchor="end">8.0 META</text>';
+
+        const slotW = (W2 - pL - pR) / stats.dailyScores.length;
+        stats.dailyScores.forEach((ds, idx) => {
+          const cx = pL + slotW * idx + slotW / 2;
+          const bw = 44;
+          const h = ds.hasInput ? Math.max(4, (ds.score / 10) * plotH2) : 4;
+          const y = pT + plotH2 - h;
+          const fill = !ds.hasInput ? '#1e293b' : (ds.score >= 8 ? '#10b981' : (ds.score >= 6 ? '#00f0ff' : '#f43f5e'));
+          g2 += '<rect x="' + (cx - bw / 2).toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + bw + '" height="' + h.toFixed(1) + '" rx="6" fill="' + fill + '"/>' +
+                '<text x="' + cx.toFixed(1) + '" y="' + (y - 6).toFixed(1) + '" fill="#f3f4f6" font-size="10" font-family="monospace" text-anchor="middle">' + (ds.hasInput ? ds.score.toFixed(1) : '-') + '</text>' +
+                '<text x="' + cx.toFixed(1) + '" y="' + (H2 - 12) + '" fill="#cbd5e1" font-size="10" font-family="monospace" text-anchor="middle">' + ds.short + '</text>';
+        });
+        document.getElementById('chartDailyWrap').innerHTML = '<svg viewBox="0 0 ' + W2 + ' ' + H2 + '" xmlns="http://www.w3.org/2000/svg">' + g2 + '</svg>';
+      }
+
+      function renderAchievements() {
+        const list = Array.isArray(state.achievements) ? state.achievements : [];
+        const total = list.length;
+        const unlockedCount = list.filter((a) => Boolean(a.unlocked)).length;
+        const pct = total > 0 ? Math.round((unlockedCount / total) * 100) : 0;
+
+        document.getElementById('achSummaryCount').textContent = unlockedCount + ' / ' + total + ' Conquistadas';
+        document.getElementById('achSummaryPct').textContent = pct + '%';
+        document.getElementById('achSummaryBar').style.width = pct + '%';
+
+        const grid = document.getElementById('achievementsGrid');
+        grid.innerHTML = list.map((a) => {
+          const isUnlocked = Boolean(a.unlocked);
+          const color = a.color || '#00f0ff';
+          const tickSvg = isUnlocked
+            ? '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>'
+            : '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+
+          return (
+            '<div class="card ach-card ' + (isUnlocked ? 'is-unlocked' : 'is-locked') + '" style="--ach-color:' + color + ';">' +
+              '<div class="ach-watermark">EM PROGRESSO</div>' +
+              '<div class="ach-top">' +
+                '<div class="ach-id">' +
+                  '<div class="ach-icon-box">' + getAchievementIconSvg(a.icon || 'trophy') + '</div>' +
+                  '<div style="min-width:0;">' +
+                    '<div class="ach-cat">' + escapeHtml(a.category || 'Objetivo 2027') + '</div>' +
+                    '<div class="ach-title">' + escapeHtml(a.title) + '</div>' +
+                    (a.description ? '<div class="boss-meta" style="margin-top:4px;">' + escapeHtml(a.description) + '</div>' : '') +
+                  '</div>' +
+                '</div>' +
+                '<button type="button" class="ach-tick-btn" data-toggle-ach="' + escapeHtml(a.id) + '" title="' + (isUnlocked ? 'Marcar como bloqueada' : 'Marcar como conquistada') + '" aria-label="Marcar Conquista">' +
+                  tickSvg +
+                '</button>' +
+              '</div>' +
+              '<div class="ach-foot">' +
+                '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
+                  '<span class="ach-status-badge">' + (isUnlocked ? 'CONQUISTADA' : 'BLOQUEADA') + '</span>' +
+                  (isUnlocked && a.unlockedAt ? '<span class="ach-date">' + escapeHtml(a.unlockedAt) + '</span>' : '') +
+                '</div>' +
+                (a.custom ? '<button type="button" class="btn btn-rose btn-sm" data-del-ach="' + escapeHtml(a.id) + '">Remover</button>' : '') +
+              '</div>' +
+            '</div>'
+          );
+        }).join('');
+
+        grid.querySelectorAll('[data-toggle-ach]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const id = btn.getAttribute('data-toggle-ach');
+            const target = state.achievements.find((x) => x.id === id);
+            if (!target) return;
+            target.unlocked = !target.unlocked;
+            target.unlockedAt = target.unlocked ? new Date().toLocaleDateString('pt-BR') : null;
+            saveState();
+            renderAchievements();
+            showToast(target.unlocked ? 'Conquista desbloqueada!' : 'Conquista voltou para em progresso.');
+          });
+        });
+
+        grid.querySelectorAll('[data-del-ach]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const id = btn.getAttribute('data-del-ach');
+            state.achievements = state.achievements.filter((x) => x.id !== id);
+            saveState();
+            renderAchievements();
+            showToast('Conquista removida.');
+          });
+        });
+      }
+
+      function renderAll() {
+        const stats = getStats();
+        renderTabs();
+        renderHoje(stats);
+        renderBosses(stats);
+        renderSagas(stats);
+        renderCharts(stats);
+        renderAchievements();
+      }
+
+      /* ======================== MODALS ======================== */
+      const logModal = document.getElementById('logModal');
+      function openLogModal(pillarId, dayId, source, defaultHours) {
+        const p = state.pillars.find((x) => x.id === pillarId);
+        const d = DAYS.find((x) => x.id === dayId);
+        if (!p || !d) return;
+        pendingLog = { pillarId: pillarId, dayId: dayId, source: source };
+        document.getElementById('logModalTitle').textContent = 'Salvar ' + p.name;
+        document.getElementById('logModalSub').textContent = d.full + ' • ' + (source === 'timer' ? 'cronômetro' : 'manual');
+        document.getElementById('logModalHours').value = Number(defaultHours || 1).toFixed(2);
+        document.getElementById('logModalComment').value = '';
+        logModal.classList.remove('hidden');
+      }
+      function closeLogModal() { logModal.classList.add('hidden'); pendingLog = null; }
+
+      document.getElementById('closeLogModalBtn').addEventListener('click', closeLogModal);
+      document.getElementById('cancelLogModalBtn').addEventListener('click', closeLogModal);
+      document.getElementById('confirmLogModalBtn').addEventListener('click', () => {
+        if (!pendingLog) return;
+        const hrs = parseFloat(document.getElementById('logModalHours').value);
+        if (isNaN(hrs) || hrs <= 0) { showToast('Informe um valor maior que 0.'); return; }
+        const comment = document.getElementById('logModalComment').value.trim();
+        const pillarId = pendingLog.pillarId;
+        const dayId = pendingLog.dayId;
+        const source = pendingLog.source;
+        state.days[dayId][pillarId].na = false;
+        state.days[dayId][pillarId].hours = Number(((Number(state.days[dayId][pillarId].hours) || 0) + hrs).toFixed(4));
+        state.logs.unshift({
+          id: 'log_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          day: dayId, pillar: pillarId, hours: Number(hrs.toFixed(2)), comment: comment, timestamp: Date.now()
+        });
+        sbFetch('logs_sessoes', 'POST', {
+          pilar_id: pillarId, data: new Date().toISOString().slice(0, 10),
+          horas: Number(hrs.toFixed(2)), comentario: comment || null, is_na: false
+        });
+        if (source === 'timer') state.timers[pillarId] = { elapsedMs: 0, startedAt: null, running: false };
+        state.logsOpen = true;
+        saveState(); closeLogModal(); renderAll(); showToast('+' + hrs.toFixed(2).replace(/\.00$/, '.0') + 'h registradas!');
+      });
+
+      const goalsModal = document.getElementById('goalsModal');
+      function openGoals() {
+        document.getElementById('goalsForm').innerHTML = state.pillars.map((p) => (
+          '<div class="modal-row">' +
+            '<div style="font-size:13px;font-weight:700;color:#fff;">' + p.name + ' (' + p.boss + ')</div>' +
+            '<div class="modal-inputs">' +
+              '<label class="modal-label">Dia (h)<input type="number" step="0.25" min="0.25" class="modal-input" data-g-daily="' + p.id + '" value="' + p.dailyTarget + '" /></label>' +
+              '<label class="modal-label">Semana (h)<input type="number" step="0.5" min="0.5" class="modal-input" data-g-weekly="' + p.id + '" value="' + p.weeklyHP + '" /></label>' +
+            '</div>' +
+          '</div>'
+        )).join('');
+        goalsModal.classList.remove('hidden');
+      }
+      function closeGoals() { goalsModal.classList.add('hidden'); }
+
+      document.getElementById('openGoalsBtn').addEventListener('click', openGoals);
+      document.getElementById('closeGoalsBtn').addEventListener('click', closeGoals);
+      document.getElementById('cancelGoalsBtn').addEventListener('click', closeGoals);
+      document.getElementById('saveGoalsBtn').addEventListener('click', () => {
+        state.pillars.forEach((p) => {
+          const d = parseFloat(document.querySelector('[data-g-daily="' + p.id + '"]').value);
+          const w = parseFloat(document.querySelector('[data-g-weekly="' + p.id + '"]').value);
+          if (!isNaN(d) && d > 0) p.dailyTarget = d;
+          if (!isNaN(w) && w > 0) p.weeklyHP = w;
+          sbFetch('pilares?id=eq.' + encodeURIComponent(p.id), 'PATCH', { meta_diaria_h: p.dailyTarget, hp_semanal_h: p.weeklyHP });
+        });
+        saveState(); closeGoals(); renderAll(); showToast('Metas atualizadas!');
+      });
+
+      document.getElementById('resetDataBtn').addEventListener('click', () => {
+        try { window.localStorage.removeItem(STORAGE_KEY); } catch (e) { /* ignore */ }
+        state = createDefaultState();
+        saveState(); closeGoals(); renderAll(); showToast('Dados locais resetados.');
+      });
+
+      /* ======================== MODAL: NOVA CONQUISTA ======================== */
+      const achModal = document.getElementById('achModal');
+      function openAchModal() {
+        document.getElementById('achModalTitleInput').value = '';
+        document.getElementById('achModalCategoryInput').value = '';
+        achModal.classList.remove('hidden');
+      }
+      function closeAchModal() { achModal.classList.add('hidden'); }
+
+      document.getElementById('openAddAchBtn').addEventListener('click', openAchModal);
+      document.getElementById('closeAchModalBtn').addEventListener('click', closeAchModal);
+      document.getElementById('cancelAchModalBtn').addEventListener('click', closeAchModal);
+      document.getElementById('confirmAchModalBtn').addEventListener('click', () => {
+        const title = document.getElementById('achModalTitleInput').value.trim();
+        const category = document.getElementById('achModalCategoryInput').value.trim() || 'Objetivo 2027';
+        if (!title) { showToast('Informe o título da conquista.'); return; }
+        const palette = ['#00f0ff', '#a855f7', '#f59e0b', '#10b981'];
+        const color = palette[state.achievements.length % palette.length];
+        state.achievements.push({
+          id: 'ach_custom_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          title: title,
+          category: category,
+          icon: 'trophy',
+          color: color,
+          unlocked: false,
+          unlockedAt: null,
+          custom: true
+        });
+        saveState();
+        closeAchModal();
+        renderAchievements();
+        showToast('Nova conquista adicionada!');
+      });
+
+      /* ======================== GLOBAL EVENTS ======================== */
+      document.querySelectorAll('.nav-tab').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.activeTab = btn.getAttribute('data-tab');
+          saveState(); renderAll();
+        });
+      });
+
+      document.getElementById('logsToggleHead').addEventListener('click', () => {
+        state.logsOpen = !state.logsOpen;
+        saveState(); renderHoje(getStats());
+      });
+
+      document.getElementById('autoFormBtn').addEventListener('click', () => {
+        state.previewLevel = null;
+        saveState(); renderAll(); showToast('Avatar no nível real!');
+      });
+
+      document.getElementById('dismissWeekBannerBtn').addEventListener('click', () => {
+        document.getElementById('weekBanner').classList.add('hidden');
+      });
+
+      document.getElementById('redeemCsBtn').addEventListener('click', () => {
+        const stats = getStats();
+        const monday = getMondayIso();
+        const claimed = state.redemptions.some((r) => r.semanaInicio === monday && r.acao === 'resgate');
+        if (claimed || stats.avgScore < 7.5 || stats.weekBossWins < 3) return;
+        const tier = stats.weekBossWins === 4 ? 'overkill' : 'semanal';
+        state.csTickets = Math.max(0, Number(state.csTickets) || 0) + 1;
+        state.redemptions.unshift({
+          semanaInicio: monday, tier: tier, acao: 'resgate',
+          mediaSemanal: Number(stats.avgScore.toFixed(2)), bossesDerrotados: stats.weekBossWins
+        });
+        sbFetch('recompensas_resgates', 'POST', {
+          semana_inicio: monday, codigo: 'noite_de_cs', titulo: 'Noite de CS', tier: tier,
+          media_semanal: Number(stats.avgScore.toFixed(2)), bosses_derrotados: stats.weekBossWins
+        });
+        saveState(); renderAll(); showToast('🎮 +1 Noite de CS! (' + state.csTickets + 'x)');
+      });
+
+      document.getElementById('useCsBtn').addEventListener('click', () => {
+        const cur = Math.max(0, Number(state.csTickets) || 0);
+        if (cur === 0) return;
+        const stats = getStats();
+        state.csTickets = cur - 1;
+        state.redemptions.unshift({
+          semanaInicio: getMondayIso(), tier: 'uso', acao: 'uso',
+          mediaSemanal: Number(stats.avgScore.toFixed(2)), bossesDerrotados: stats.weekBossWins
+        });
+        saveState(); renderAll(); showToast('✓ Noite de CS usada! Restam ' + state.csTickets + 'x.');
+      });
+
+      document.getElementById('zeroCsBtn').addEventListener('click', () => {
+        const cur = Math.max(0, Number(state.csTickets) || 0);
+        if (cur === 0) return;
+        const stats = getStats();
+        state.csTickets = 0;
+        state.redemptions.unshift({
+          semanaInicio: getMondayIso(), tier: 'zerar', acao: 'zerar',
+          mediaSemanal: Number(stats.avgScore.toFixed(2)), bossesDerrotados: stats.weekBossWins
+        });
+        saveState(); renderAll(); showToast('Contador de Noite de CS zerado.');
+      });
+
+      document.getElementById('closeWeekBtn').addEventListener('click', () => {
+        const stats = getStats();
+        const monday = getMondayIso();
+        let penaltyXp = 0;
+        let motivo = null;
+
+        if (stats.avgScore < 6.0 && stats.weekXpEarned > 0) {
+          penaltyXp = Math.round(stats.weekXpEarned * 0.25);
+          state.totalPenaltyXp = (Number(state.totalPenaltyXp) || 0) + penaltyXp;
+          motivo = 'Média semanal abaixo de 6.0 (-25% XP)';
+          showWeekBanner('DANO RECEBIDO! -' + penaltyXp + ' XP (Média < 6.0)', false);
+        } else {
+          showWeekBanner('Semana fechada! Média ' + stats.avgScore.toFixed(1) + '/10 — XP preservado!', true);
+        }
+
+        state.pillars.forEach((p) => {
+          const h = stats.weekHours[p.id] || 0;
+          const hp = Math.max(0.5, Number(p.weeklyHP) || 1);
+          state.archivedHours[p.id] = (Number(state.archivedHours[p.id]) || 0) + h;
+          sbFetch('bosses_historico', 'POST', {
+            semana_inicio: monday, pilar_id: p.id, boss_nome: p.boss,
+            horas_feitas: Number(h.toFixed(2)), hp_meta: Number(hp.toFixed(2)), derrotado: h >= hp
+          });
+        });
+
+        sbFetch('semanas_resumo', 'POST', {
+          semana_inicio: monday, media_semanal: Number(stats.avgScore.toFixed(2)),
+          xp_ganho: stats.weekXpEarned, xp_penalidade: -penaltyXp, motivo_penalidade: motivo
+        });
+
+        state.weeklyHistory.unshift({
+          semanaInicio: monday, media: Number(stats.avgScore.toFixed(1)),
+          xpGanho: stats.weekXpEarned, penalidade: penaltyXp
+        });
+
+        state.archivedBossWins += stats.weekBossWins;
+        state.completedWeeks += 1;
+        state.days = createEmptyDays();
+        state.logs = [];
+        state.selectedDay = 'seg';
+        saveState(); renderAll();
+      });
+
+      setInterval(() => {
+        const running = Object.keys(state.timers).some((k) => state.timers[k] && state.timers[k].running);
+        if (!running) return;
+        document.querySelectorAll('[data-timer-display]').forEach((el) => {
+          el.textContent = formatDuration(getTimerElapsedMs(el.getAttribute('data-timer-display')));
+        });
+      }, 1000);
+
+      renderAll();
+    });
+  </script>
+</body>
+</html>
